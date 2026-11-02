@@ -1,0 +1,35 @@
+# ============================================================
+# UniShield — Site Response Playbooks
+# ============================================================
+# UniShield ships an advisory playbook for every threat class (triage,
+# containment advice for the monitored network's owners, evidence to keep,
+# when to escalate, when to close as benign). This file adds what only your
+# site knows: who to call, your response-time targets and your own steps.
+# It cannot remove the built-in steps.
+#
+# UniShield executes none of these steps. They are shown to responders in the
+# dashboard (alert details), by GET /alerts/{id}/playbook and, if a
+# notification channel lists the field "first_steps", in notifications.
+#
+# Steps may use {source}, {destination} and {port}; they are replaced with
+# the alert's values. The file is validated at start-up (unknown severities
+# or threat classes are errors) and read once: restart after editing.
+# Select another file with site.playbooks_file in config.yaml or
+# UNISHIELD_PLAYBOOKS_FILE.
+#
+# Example:
+#
+# contacts:
+#   - "SOC on-call: extension 4411 (24/7)"
+# response_targets:            # defaults: CRITICAL 15 min, HIGH 1 h, MEDIUM same day, LOW one week
+#   CRITICAL: "page the on-call analyst; start within 10 minutes"
+# playbooks:
+#   C2_BEACONING:
+#     contacts: ["Endpoint team: endpoint-team@example.org"]
+#     steps:
+#       - "Open a P2 ticket in the incident queue and link this alert."
+#       - "Ask the endpoint team for an EDR triage package from {source}."
+
+contacts: []
+response_targets: {}
+playbooks: {}

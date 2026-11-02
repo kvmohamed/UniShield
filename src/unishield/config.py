@@ -403,6 +403,7 @@ class SiteConfig(BaseModel):
     """Per-site files; relative paths are resolved against the configs directory."""
     assets_file: Optional[str] = DEFAULT_ASSETS_FILE    # asset inventory (roles of known hosts)
     thresholds_file: Optional[str] = None               # overlay over thresholds.yaml, e.g. thresholds.site.yaml
+    playbooks_file: Optional[str] = "playbooks.yaml"    # site steps, contacts and response targets
 
 
 class LiveConfig(BaseModel):
@@ -580,6 +581,7 @@ ENV_OVERRIDES: dict[str, tuple[str, ...]] = {
     "UNISHIELD_COOKIE_SECURE": ("auth", "cookie_secure"),
     "UNISHIELD_ASSETS_FILE": ("site", "assets_file"),
     "UNISHIELD_THRESHOLDS_FILE": ("site", "thresholds_file"),
+    "UNISHIELD_PLAYBOOKS_FILE": ("site", "playbooks_file"),
     "UNISHIELD_STATE_ENABLED": ("state", "enabled"),
     "UNISHIELD_STATE_FILE": ("state", "path"),
     "UNISHIELD_NETFLOW_BIND": ("live", "netflow_bind"),
