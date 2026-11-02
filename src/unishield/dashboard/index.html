@@ -619,9 +619,11 @@ function showDetail(a, tr) {
   box.append(kv);
   const why = el("div", {}, el("div", { class: "msg", text: "Loading explanation…" }));
   const review = el("div");
+  const response = el("div", {}, el("div", { class: "msg", text: "Loading playbook…" }));
   box.append(el("h2", { style: "margin-top:14px", text: "Why it fired" }), why,
-    el("h2", { style: "margin-top:14px", text: "Analyst verdict" }), review);
-  loadExplanation(a, why); loadVerdict(a, review);
+    el("h2", { style: "margin-top:14px", text: "Analyst verdict" }), review,
+    el("h2", { style: "margin-top:14px", text: "Suggested response (manual)" }), response);
+  loadExplanation(a, why); loadVerdict(a, review); loadPlaybook(a, response);
   const matches = Array.isArray((a.evidence || {}).intel_matches) ? a.evidence.intel_matches : [];
   if (matches.length) {
     box.append(el("h2", { style: "margin-top:14px", text: "Threat-intelligence matches" }),
@@ -648,6 +650,27 @@ async function loadExplanation(a, box) {
     if (x.caveats.length) box.append(el("div", { class: "msg", text: "Caveats" }), bullets(x.caveats));
     if (x.benign_causes.length) box.append(el("div", { class: "msg", text: "Benign causes to rule out" }), bullets(x.benign_causes));
   } catch (e) { clear(box).append(el("div", { class: "msg err", text: "No explanation — " + e.message })); }
+}
+
+async function loadPlaybook(a, box) {
+  try {
+    const { body: p } = await api(`/alerts/${encodeURIComponent(a.alert_id)}/playbook`);
+    clear(box).append(el("div", { class: "msg", text: p.notice }),
+      el("div", { style: "margin:6px 0", text: `${p.title}: ${p.objective}` + (p.response_target ? ` Target for ${p.severity}: ${p.response_target}.` : "") }));
+    const section = (label, items, open) => {
+      if (!items || !items.length) return;
+      const d = el("details", open ? { open: "" } : {}, el("summary", { text: `${label} (${items.length})` }), bullets(items));
+      box.append(d);
+    };
+    section("Triage", p.triage, true);
+    section("Containment advice for the network owners", p.containment, false);
+    section("Evidence to keep", p.evidence, false);
+    section("Escalate if", p.escalate_if, false);
+    section("Close as benign if", p.benign_if, false);
+    section("Site steps", p.site_steps, true);
+    section("Contacts", p.contacts, true);
+    if (p.references.length) box.append(el("div", { class: "msg", text: "References: " + p.references.join("; ") }));
+  } catch (e) { clear(box).append(el("div", { class: "msg err", text: "No playbook — " + e.message })); }
 }
 
 async function loadVerdict(a, box) {

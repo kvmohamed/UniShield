@@ -197,6 +197,8 @@ outbound:
     redact_ips: false               # replace addresses with "redacted"
     fields: [alert_id, window_end, threat_class, severity, confidence, detector_name,
              source_ip, destination_ip, mitre_techniques, summary]   # nothing else is sent
+    # also allowed: window_start, timestamp, run_id, model_version, intel_sources,
+    # first_steps (the playbook's first three triage steps; advisory text)
   webhook:
     enabled: false
     destinations: []

@@ -42,7 +42,8 @@ logger = logging.getLogger("unishield.export.notify")
 
 DEFAULT_FIELDS = ("alert_id", "window_end", "threat_class", "severity", "confidence", "detector_name",
                   "source_ip", "destination_ip", "mitre_techniques", "summary")
-ALLOWED_FIELDS = DEFAULT_FIELDS + ("window_start", "timestamp", "run_id", "model_version", "intel_sources")
+ALLOWED_FIELDS = DEFAULT_FIELDS + ("window_start", "timestamp", "run_id", "model_version", "intel_sources",
+                                   "first_steps")
 _IP_FIELDS = ("source_ip", "destination_ip")
 FOOTER = ("Sent by UniShield from the analyst network. UniShield is passive: it never connects to, "
           "probes or blocks anything in the monitored network.")
@@ -56,6 +57,10 @@ def notification_view(alert: Alert, fields: tuple[str, ...] = DEFAULT_FIELDS, re
             view[name] = evidence_summary(alert)
         elif name == "intel_sources":
             view[name] = intel_sources(alert)
+        elif name == "first_steps":                     # the playbook's first triage steps (advisory)
+            from unishield.playbooks import first_steps
+
+            view[name] = first_steps(alert)
         elif name in ALLOWED_FIELDS:
             value = getattr(alert, name)
             view[name] = value.isoformat() if hasattr(value, "isoformat") else getattr(value, "value", value)
@@ -63,7 +68,16 @@ def notification_view(alert: Alert, fields: tuple[str, ...] = DEFAULT_FIELDS, re
         for name in _IP_FIELDS:
             if view.get(name):
                 view[name] = REDACTED
+        if view.get("first_steps"):
+            hidden = [ip for ip in (alert.source_ip, alert.destination_ip) if ip]
+            view["first_steps"] = [_redact(step, hidden) for step in view["first_steps"]]
     return view
+
+
+def _redact(text: str, addresses: list[str]) -> str:
+    for address in addresses:
+        text = text.replace(address, REDACTED)
+    return text
 
 
 def _rank(view: dict[str, Any]) -> int:

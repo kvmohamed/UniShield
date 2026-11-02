@@ -341,7 +341,10 @@ class AppContext:
     # --- service lifecycle ----------------------------------------------------------
 
     def start_services(self) -> None:
+        from unishield.playbooks import load_site_playbooks
+
         config = get_config()
+        load_site_playbooks()                       # an invalid site playbooks file stops the start
         summary = config_summary(config)
         previous, _ = self.audit.list(AuditQuery(action="system.start", limit=1))
         changed = sorted(k for k, v in summary.items()
