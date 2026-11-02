@@ -607,3 +607,13 @@ Not done: no real exporter or Zeek sensor has been used; latency on live inputs 
 | Dashboard | "Why it fired" and verdict controls in the alert details, "Suppress similar", suppression-rule table, verdict column and suppressed filter in the feed, analyst-review card on the benchmark tab. | checked in the browser against a local test server |
 
 Not done: verdicts are not yet fed back automatically into thresholds or model training; the reviewed precision is biased towards the alerts analysts chose to review.
+
+### Advisory response playbooks (2026-11-02)
+
+| Item | Change | Evidence |
+|---|---|---|
+| Playbooks | `playbooks.py`: one playbook per threat class (triage, containment advice for the monitored network's owners, evidence to keep, escalate if, close as benign if, ATT&CK references), loosely following the NIST SP 800-61 phases; the alert's addresses and port are filled in. Nothing is executed. | `tests/unit/test_playbooks.py` (every class complete; no step orders an active measure; blocking or isolation is always a request to the owners) |
+| Site overlay | `configs/playbooks.yaml` (`site.playbooks_file`): contacts, response targets per severity, site steps per class; validated at start-up; cannot remove built-in steps. | same |
+| API, dashboard, notifications | `GET /playbooks`, `/playbooks/{class}`, `/alerts/{id}/playbook`; "Suggested response (manual)" in the alert details; opt-in `first_steps` notification field (redacted with `redact_ips`). | same; checked in the browser against a local test server |
+
+Not done: no tracking of which steps were carried out (that belongs to an incident workflow, not built yet).

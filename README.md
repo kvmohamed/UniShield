@@ -143,6 +143,13 @@ alerts with threat-intel matches are never suppressed. Every verdict and
 rule change is in the audit log. For hosts that legitimately behave this
 way permanently, asset roles (`configs/assets.yaml`) are the better tool.
 
+Each alert also carries a **suggested response**: an advisory playbook for
+its threat class (triage, containment advice for the monitored network's
+owners, evidence to keep, when to escalate, when to close as benign) with
+the alert's addresses filled in, plus your site's contacts and steps from
+`configs/playbooks.yaml`. UniShield executes none of it; it cannot act on
+the monitored network.
+
 ## Analyst-side integrations
 
 Everything below is local files or traffic to the **analyst network**; none
@@ -338,6 +345,7 @@ destination is refused at config load, at send time and at socket level.
 | GET | `/feedback/export` | analyst | labelled alerts as CSV or JSON lines |
 | POST, PATCH | `/suppressions`, `/suppressions/{id}` | analyst | create an expiring suppression rule (class + source/destination) / switch it on or off |
 | DELETE | `/suppressions/{id}` | admin | delete a suppression rule |
+| GET | `/playbooks`, `/playbooks/{class}`, `/alerts/{id}/playbook` | viewer | advisory response playbooks (generic, or with the alert's addresses filled in) |
 | GET | `/system/architecture`, `/benchmark/latest`, `/evaluation/latest` | viewer | stage, detector, model, output, intel and safety status; measured reports |
 | GET | `/system/assets` | viewer | asset inventory, effective role policies, what they downgraded or suppressed |
 | GET | `/learning/latest` | viewer | suggested site thresholds and report from the last learning run |

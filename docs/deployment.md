@@ -523,6 +523,7 @@ Order of work for a new site:
 | Default thresholds | `configs/thresholds.yaml` | never edited by UniShield |
 | Asset inventory | `configs/assets.yaml` (`site.assets_file`) | `UNISHIELD_ASSETS_FILE` |
 | Site thresholds overlay | none by default (`site.thresholds_file`) | `UNISHIELD_THRESHOLDS_FILE` |
+| Site response playbooks | `configs/playbooks.yaml` (`site.playbooks_file`) | `UNISHIELD_PLAYBOOKS_FILE` |
 | Detector state snapshot | `./data/state/pipeline_state.json` (`state.path`), off by default | `UNISHIELD_STATE_ENABLED`, `UNISHIELD_STATE_FILE` |
 
 Relative site file names are resolved against the configs directory
@@ -530,6 +531,19 @@ Relative site file names are resolved against the configs directory
 invalid or missing *named* file is an error, so a typo never silently
 falls back to defaults. `GET /system/architecture` lists the files the
 running thresholds and inventory came from.
+
+## Response playbooks (`configs/playbooks.yaml`)
+
+Every threat class has a built-in advisory playbook: triage steps,
+containment advice for the monitored network's owners, evidence to keep,
+when to escalate and when to close as benign, with the alert's addresses
+filled in. UniShield executes none of it. The site file adds contacts,
+response-time targets per severity and site steps per class (steps may use
+`{source}`, `{destination}` and `{port}`); it cannot remove built-in
+steps, is validated when the service starts and is read once. Responders
+see the playbook in the alert details, at `GET /alerts/{id}/playbook`, and,
+if a notification channel lists `first_steps` in its `fields`, as the first
+three triage steps in emails and webhooks (redacted with `redact_ips`).
 
 ## 17. Asset inventory (`configs/assets.yaml`)
 
