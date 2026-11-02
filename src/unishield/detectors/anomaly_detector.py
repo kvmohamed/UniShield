@@ -5,9 +5,12 @@ Flags windows whose overall traffic profile is unlike the windows the model
 was trained on, to catch activity no rule describes.
 
 DESIGN:
-    - Runs after the rule detectors and reports only windows no rule alert
-      explained; explained windows are also never used for training.
-      Windows with fewer than ``min_window_flows`` flows are skipped.
+    - Runs after the rule detectors and reports only windows without a rule
+      finding that changes the window's aggregates (``AGGREGATE_CLASSES``);
+      those windows are also never used for training. Beacons and regular
+      pollers do not count.
+      Windows with fewer than ``min_window_flows`` flows, and windows the
+      input covers only in part (start and end of a file), are skipped.
     - Model source: a saved model (``load_model`` / ``models/saved``), or —
       if none is loaded — online warm-up on the first
       ``min_training_windows`` unexplained windows of the run.
@@ -19,6 +22,10 @@ DESIGN:
       training scores.
     - Confidence is the window's percentile among the training scores — how
       unusual it is relative to the baseline — not a probability of attack.
+    - Only increases are reported, as in the statistical detector: at least
+      one feature must be ``min_increase_deviation`` robust deviations above
+      its training median and ``min_increase_factor`` times as large. A
+      window that is unusual only because it is quiet is not an alert.
     - Evidence lists the features furthest from their training medians.
 
 SECURITY CONSTRAINTS:
@@ -38,7 +45,7 @@ import numpy as np
 
 from unishield.config import get_thresholds
 from unishield.correlation.mitre_mapping import techniques_for
-from unishield.detectors.base import BaseDetector
+from unishield.detectors.base import FULL_COVERAGE, BaseDetector
 from unishield.schemas.alert import Alert, Severity, ThreatClass
 from unishield.schemas.flow import NormalisedFlow
 
@@ -230,8 +237,10 @@ class AnomalyDetector(BaseDetector):
         start_time = time.time()
         self._windows_analysed += 1
         self.last_score = None
-        if not flows or not features or features.get("rule_alert_classes"):
+        if not flows or not features or features.get("aggregate_alert_classes"):
             return []
+        if features.get("window_coverage", 1.0) < FULL_COVERAGE:
+            return []          # a partly covered window is not comparable (and is not used for training)
         if len(flows) < self._thresholds.get("min_window_flows", 10):
             return []          # too few flows for a meaningful traffic profile
 
@@ -251,6 +260,14 @@ class AnomalyDetector(BaseDetector):
             return []
 
         deviation = (np.asarray(vec) - self._medians) / self._scales
+        # Like the statistical detector, only more activity is reported: at least one feature must be well
+        # above its training median, in robust deviations and at least ``min_increase_factor`` times as large.
+        # Quiet windows (all features below normal) and small wiggles in near-constant features are not.
+        growth = np.asarray(vec) - self._medians                   # log1p space: ln of the ratio
+        increased = (deviation >= self._thresholds.get("min_increase_deviation", 3.0)) & (
+            growth >= np.log(self._thresholds.get("min_increase_factor", 2.0)))
+        if not increased.any():
+            return []
         top = np.argsort(-np.abs(deviation))[:3]
         alert = Alert(
             window_start=window_start,

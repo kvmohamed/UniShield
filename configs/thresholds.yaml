@@ -139,8 +139,9 @@ intel:
   realert_after_sec: 900
 
 statistical:
-  # Robust z-score detector: window metrics vs a rolling baseline of windows
-  # that no rule explained (median / MAD).
+  # Robust z-score detector: window metrics vs a rolling baseline (median /
+  # MAD) of fully covered windows without a flood, scan, exfiltration, DNS or
+  # brute-force finding (beacons and pollers do not count).
   mad_threshold: 3.5                 # robust z needed per metric
   min_deviating_metrics: 2           # metrics that must deviate together
   min_samples_for_baseline: 30       # baseline windows before alerting
@@ -148,10 +149,13 @@ statistical:
   min_window_flows: 5                # smaller windows join the baseline but are not reported
 
 anomaly:
-  # Isolation Forest over log-scaled window features; reports only windows
-  # no rule explained, and trains only on such windows.
+  # Isolation Forest over log-scaled window features; reports and trains only
+  # on fully covered windows without a flood, scan, exfiltration, DNS or
+  # brute-force finding (beacons and pollers do not count).
   min_training_windows: 100          # online warm-up when no saved model is loaded
   min_window_flows: 10               # skip windows too small for a meaningful profile
   quantile: 0.995                    # score must exceed this share of training windows...
   min_score: 0.6                     # ...and this absolute anomaly score (0.5 typical, 1 isolated)
   medium_score: 0.7                  # MEDIUM severity from this score
+  min_increase_deviation: 3.0        # only more activity is reported: some feature this many robust
+  min_increase_factor: 2.0           # deviations above its training median and at least this many times as large

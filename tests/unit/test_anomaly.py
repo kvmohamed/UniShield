@@ -54,7 +54,7 @@ class TestStatisticalDetector:
     def test_explained_windows_are_skipped_and_kept_out_of_the_baseline(self):
         rng, det = self._trained()
         size = det.baseline_size
-        assert det.detect(FLOWS, window_features(rng, scale=20, rule_alert_classes=["SYN_FLOOD"]), T0, T0) == []
+        assert det.detect(FLOWS, window_features(rng, scale=20, aggregate_alert_classes=["SYN_FLOOD"]), T0, T0) == []
         assert det.baseline_size == size
 
 
@@ -97,13 +97,13 @@ class TestIsolationForest:
     def test_explained_and_tiny_windows_are_skipped(self):
         rng, det = self._fitted()
         weird = tailed_features(rng, shift=8.0)
-        assert det.detect(FLOWS, dict(weird, rule_alert_classes=["UDP_FLOOD"]), T0, T0) == []
+        assert det.detect(FLOWS, dict(weird, aggregate_alert_classes=["UDP_FLOOD"]), T0, T0) == []
         assert det.detect(FLOWS[:3], weird, T0, T0) == []
 
     def test_online_warm_up_uses_only_unexplained_windows(self):
         rng, det = random.Random(3), AnomalyDetector(min_training_windows=20)
         for _ in range(30):
-            det.detect(FLOWS, window_features(rng, rule_alert_classes=["PORT_SCAN"]), T0, T0)
+            det.detect(FLOWS, window_features(rng, aggregate_alert_classes=["PORT_SCAN"]), T0, T0)
         assert not det.is_fitted
         for _ in range(20):
             det.detect(FLOWS, window_features(rng), T0, T0)
@@ -140,3 +140,44 @@ def test_suppressed_repeats_count_as_explained():
     exfil_times = [f.timestamp for f in build_scenario("exfil_episodes", 1).flows if f.label == "DATA_EXFILTRATION"]
     anomalies = [a for a in result.alerts if a.threat_class.value == "STATISTICAL_ANOMALY"]
     assert all(any(a.window_start <= t < a.window_end for t in exfil_times) for a in anomalies)
+
+
+def test_beacon_and_poller_findings_do_not_starve_the_window_detectors():
+    """Only findings that change window aggregates gate the statistical stages; a beacon in every window does not."""
+    from unishield.detectors.base import AGGREGATE_CLASSES
+    from unishield.schemas.alert import ThreatClass
+
+    assert ThreatClass.C2_BEACONING not in AGGREGATE_CLASSES and ThreatClass.INTEL_MATCH not in AGGREGATE_CLASSES
+    assert {ThreatClass.SYN_FLOOD, ThreatClass.PORT_SCAN, ThreatClass.DATA_EXFILTRATION} <= AGGREGATE_CLASSES
+    rng, det = random.Random(1), StatisticalDetector()
+    for _ in range(40):
+        det.detect(FLOWS, window_features(rng, rule_alert_classes=["C2_BEACONING"], aggregate_alert_classes=[]),
+                   T0, T0)
+    assert det.baseline_size == 40                                      # beacon windows build the baseline
+    spike = window_features(rng, scale=20, rule_alert_classes=["C2_BEACONING"], aggregate_alert_classes=[])
+    assert det.detect(FLOWS, spike, T0, T0)
+
+
+def test_surge_at_a_site_with_pollers_is_reported():
+    """Site traffic has a monitoring poller and update checks (beacon-like) in almost every window."""
+    from unishield.assets import AssetInventory
+    from unishield.data.sample_generator import generate_normal_traffic
+    from unishield.data.site_traffic import SiteTraffic, site_assets
+
+    traffic = SiteTraffic(rate_per_sec=10, seed=11)
+    flows = []
+    while traffic.now < traffic.start + timedelta(minutes=50):
+        flows.extend(traffic.next_chunk(5.0))
+    surge_at = traffic.start + timedelta(minutes=40)
+    flows = sorted(flows + generate_normal_traffic(10 * 8 * 60, surge_at, gap_ms=(0, 25), rng=random.Random(5)),
+                   key=lambda f: f.timestamp)
+    scored = []
+    pipeline = Pipeline(assets=AssetInventory(site_assets()), detection_mode="rules",
+                        window_observer=lambda *_: scored.append(
+                            next(d for d in pipeline.detectors if d.name == "statistical_detector").last_scores
+                            is not None))
+    result = pipeline.run(SimulatedReader(flows))
+    assert sum(scored) > 0.9 * len(scored)
+    surge_alerts = [a for a in result.alerts if a.threat_class.value == "STATISTICAL_ANOMALY"]
+    assert surge_alerts and all(surge_at - timedelta(seconds=10) <= a.window_start <= surge_at + timedelta(minutes=1)
+                                for a in surge_alerts)

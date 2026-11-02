@@ -385,8 +385,8 @@ class BaselineLearner:
                 top = [(e, v / spec.scale) for e, v in top]
             suggestion = self._suggest_one(spec, samples, pct, m, default, current, allow_tighten, top)
             if spec.key.startswith(("statistical.", "anomaly.")) and self.windows                     and len(samples) < 0.05 * self.windows:
-                suggestion.reason += (f"; scored in only {len(samples):,} of {self.windows:,} windows (windows a "
-                                      "rule explained, including regular pollers, are not scored)")
+                suggestion.reason += (f"; scored in only {len(samples):,} of {self.windows:,} windows (windows with a "
+                                      "flood, scan, exfiltration, DNS or brute-force finding are not scored)")
             out.append(suggestion)
         return out
 

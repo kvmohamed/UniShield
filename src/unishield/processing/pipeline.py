@@ -34,7 +34,7 @@ from unishield.assets import AssetInventory, AssetPolicy
 from unishield.config import get_config
 from unishield.correlation.correlator import AlertCorrelator
 from unishield.detectors.anomaly_detector import AnomalyDetector
-from unishield.detectors.base import BaseDetector
+from unishield.detectors.base import AGGREGATE_CLASSES, BaseDetector
 from unishield.detectors.beaconing_detector import BeaconingDetector
 from unishield.detectors.ddos_detector import DDoSDetector
 from unishield.detectors.dns_detector import DNSDetector
@@ -537,6 +537,9 @@ class Pipeline:
         context = WindowContext(start=window.start, end=window.end,
                                 observed_seconds=window.observed_seconds)
         features = self._extract_features(window.records, context)
+        # share of the window the input covers: below 1 for the first window and the last ones at the end of a
+        # file, whose totals are not comparable with full windows
+        features["window_coverage"] = round(min(1.0, window.observed_seconds / self.window_size_sec), 4)
         result.features_history.append(features)
 
         alerts = self._run_detectors(window.records, features, window.start, window.end)
@@ -607,7 +610,9 @@ class Pipeline:
     ) -> list[Alert]:
         """
         Run rule detectors, then detectors marked ``runs_after_rules`` with
-        ``features["rule_alert_classes"]`` set to the classes the rules raised.
+        ``features["rule_alert_classes"]`` set to the classes the rules raised
+        and ``features["aggregate_alert_classes"]`` to those of them that
+        change the window's aggregate traffic (``AGGREGATE_CLASSES``).
         """
         alerts: list[Alert] = []
         first = [d for d in self.detectors if not getattr(d, "runs_after_rules", False)]
@@ -620,7 +625,9 @@ class Pipeline:
         explained |= {a.threat_class.value for a in alerts}
         self._last_rule_classes = explained
         if after:
-            staged = dict(features, rule_alert_classes=sorted(explained))
+            aggregate = {c.value for c in AGGREGATE_CLASSES} & explained
+            staged = dict(features, rule_alert_classes=sorted(explained),
+                          aggregate_alert_classes=sorted(aggregate))
             for detector in after:
                 alerts.extend(self._safe_detect(detector, flows, staged, window_start, window_end))
         return alerts

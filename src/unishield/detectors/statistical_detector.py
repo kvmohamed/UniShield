@@ -6,8 +6,11 @@ windows using the median and median absolute deviation (MAD), which are not
 dragged around by the outliers they are meant to find.
 
 DESIGN:
-    - Runs after the rule detectors. Windows a rule already explained are
-      neither reported nor added to the baseline (vetted baseline).
+    - Runs after the rule detectors. Windows where a rule found activity that
+      changes the window's aggregates (floods, scans, exfiltration, DNS
+      tunnelling/DGA, brute force, spam; ``AGGREGATE_CLASSES``) are neither
+      reported nor added to the baseline (vetted baseline). Beacons and
+      regular pollers do not count: they are a few connections per window.
     - Metrics: packets/s, bytes/s, flows/s, unique sources, unique
       destinations, DNS queries, failed-connection ratio.
     - Robust z = (value - median) / (1.4826 * MAD), with a floor on the scale
@@ -17,6 +20,9 @@ DESIGN:
       at least ``mad_threshold`` above the baseline, after
       ``min_samples_for_baseline`` baseline windows. Only increases are
       reported (a drop in traffic is not treated as a threat here).
+    - Windows the input covers only in part (the first of a run, the last
+      ones at the end of a file) are skipped: their totals are low only
+      because the data starts or stops.
     - Windows with fewer than ``min_window_flows`` flows are added to the
       baseline but never reported: in one or two flows, a single larger
       transfer moves packets/s and bytes/s together and is not a meaningful
@@ -33,7 +39,7 @@ from typing import Any
 
 from unishield.config import get_thresholds
 from unishield.correlation.mitre_mapping import techniques_for
-from unishield.detectors.base import BaseDetector
+from unishield.detectors.base import FULL_COVERAGE, BaseDetector
 from unishield.schemas.alert import Alert, Severity, ThreatClass
 from unishield.schemas.flow import NormalisedFlow
 
@@ -104,8 +110,10 @@ class StatisticalDetector(BaseDetector):
         start_time = time.time()
         self._windows_analysed += 1
         self.last_scores = None
-        if not flows or not features or features.get("rule_alert_classes"):
+        if not flows or not features or features.get("aggregate_alert_classes"):
             return []
+        if features.get("window_coverage", 1.0) < FULL_COVERAGE:
+            return []          # a partly covered window is not comparable (and does not join the baseline)
 
         t = self._thresholds
         threshold = t.get("mad_threshold", 3.5)

@@ -24,6 +24,24 @@ from unishield.schemas.alert import Alert, Severity, ThreatClass
 from unishield.schemas.flow import NormalisedFlow
 from unishield.schemas.timeutil import from_epoch_us, to_epoch_us
 
+#: Rule findings that change a window's aggregate traffic (volumes, connection
+#: and failure counts, fan-out, DNS query counts). A window with one of these
+#: is explained for the window-level statistical and anomaly detectors: they
+#: neither report it nor learn from it. Findings outside this set (beacons and
+#: regular pollers, encrypted-session properties, threat-intel matches) involve
+#: a handful of connections, so the rest of the window is still scored;
+#: otherwise one regular poller would keep almost every window unscored.
+#: Window-level detectors score only windows the input covers completely
+#: (``features["window_coverage"]``); the first window of a run and the last
+#: ones at the end of a file hold less traffic only because the data stops.
+FULL_COVERAGE = 0.999
+
+AGGREGATE_CLASSES: frozenset[ThreatClass] = frozenset({
+    ThreatClass.DDOS_VOLUMETRIC, ThreatClass.DDOS_PROTOCOL, ThreatClass.SYN_FLOOD, ThreatClass.UDP_FLOOD,
+    ThreatClass.PORT_SCAN, ThreatClass.HOST_SCAN, ThreatClass.RECONNAISSANCE, ThreatClass.DATA_EXFILTRATION,
+    ThreatClass.DNS_TUNNELLING, ThreatClass.DGA_DETECTED, ThreatClass.BRUTE_FORCE, ThreatClass.SPAM_ACTIVITY,
+})
+
 
 class ReportMemory:
     """
@@ -78,7 +96,8 @@ class BaseDetector(ABC):
     """
 
     #: When True the pipeline runs this detector after the rule detectors and
-    #: passes the classes they raised in ``features["rule_alert_classes"]``.
+    #: passes the classes they raised in ``features["rule_alert_classes"]``
+    #: (and those in AGGREGATE_CLASSES in ``features["aggregate_alert_classes"]``).
     runs_after_rules: bool = False
 
     def __init__(self, thresholds: dict[str, Any] | None = None):
