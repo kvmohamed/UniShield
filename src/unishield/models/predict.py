@@ -39,6 +39,11 @@ class WindowModel:
         self.feature_keys: list[str] = list(bundle["feature_keys"])
         cal = bundle.get("calibrator")
         self.calibrator = IsotonicCalibrator.from_dict(cal) if cal else None
+        # Trained with all cores (n_jobs=-1); inference scores one window at a time, where a worker pool
+        # per call costs more than the prediction itself.
+        estimator = bundle.get("estimator")
+        if estimator is not None and hasattr(estimator, "n_jobs"):
+            estimator.n_jobs = 1
 
     @classmethod
     def load(cls, name: str, version: int | None = None, registry: ModelRegistry | None = None) -> "WindowModel":
