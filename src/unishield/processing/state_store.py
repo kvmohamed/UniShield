@@ -104,20 +104,62 @@ def read_snapshot(path: Path) -> dict[str, Any]:
     return payload
 
 
+_LIST_BATCH = 2_000
+_ENCODER = json.JSONEncoder(sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _canonical_parts(value: Any) -> Iterator[str]:
+    """``canonical_json(value)`` in pieces: dicts key by key, long lists in batches, the rest in one go."""
+    if isinstance(value, dict):
+        yield "{"
+        for i, key in enumerate(sorted(value)):
+            yield ("," if i else "") + _ENCODER.encode(key) + ":"
+            yield from _canonical_parts(value[key])
+        yield "}"
+    elif isinstance(value, (list, tuple)) and len(value) > _LIST_BATCH:
+        yield "["
+        for start in range(0, len(value), _LIST_BATCH):
+            yield ("," if start else "") + _ENCODER.encode(list(value[start:start + _LIST_BATCH]))[1:-1]
+        yield "]"
+    else:
+        yield _ENCODER.encode(value)
+
+
 def write_snapshot(path: Path, payload: dict[str, Any]) -> int:
-    """Write ``payload`` atomically with its checksum; returns the file size in bytes."""
-    body = canonical_json(payload)
-    header = json.dumps({"format": STATE_FORMAT, "version": STATE_VERSION,
-                         "sha256": hashlib.sha256(body).hexdigest()}, separators=(",", ":"))
-    data = header[:-1].encode("utf-8") + b',"payload":' + body + b"}"     # the payload is serialised once
+    """
+    Write ``payload`` atomically with its checksum; returns the file size in bytes.
+
+    The payload is encoded, hashed and written piece by piece (dicts key by
+    key, long lists in batches), so a large state is never held in memory as
+    one string: a 20 MB snapshot used to need about three copies at once, and
+    the process kept that memory. The bytes are those of ``canonical_json``;
+    the checksum follows the payload, and readers look keys up by name.
+    """
+    digest = hashlib.sha256()
+    head = json.dumps({"format": STATE_FORMAT, "version": STATE_VERSION}, separators=(",", ":"))
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
+    size = 0
+    try:
+        with open(tmp, "wb") as f:
+            prefix = (head[:-1] + ',"payload":').encode("utf-8")
+            f.write(prefix)
+            size += len(prefix)
+            for part in _canonical_parts(payload):
+                data = part.encode("utf-8")
+                digest.update(data)
+                f.write(data)
+                size += len(data)
+            tail = f',"sha256":"{digest.hexdigest()}"}}'.encode("utf-8")
+            f.write(tail)
+            size += len(tail)
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        tmp.unlink(missing_ok=True)                 # e.g. a non-finite number in the state
+        raise
     os.replace(tmp, path)
-    return len(data)
+    return size
 
 
 class PipelineStateStore:

@@ -170,3 +170,28 @@ class TestSnapshotTrust:
         blocked = PipelineStateStore(tmp_path)                        # a directory: every write fails
         result = run(self.stream()[:100], blocked)
         assert blocked.save_errors >= 1 and result.total_windows > 0 and result.errors == 0
+
+
+def test_snapshot_is_streamed_with_the_canonical_bytes_and_old_files_still_load(tmp_path):
+    """The writer streams the payload (long lists in batches) but writes exactly canonical_json's bytes."""
+    import hashlib
+
+    from unishield.processing.state_store import STATE_FORMAT, STATE_VERSION, canonical_json
+
+    payload = {"b": {"pairs": [[f"10.0.{i % 250}.{i % 7}", i, i / 3.0, "é"] for i in range(5_003)],
+                     "empty": [], "nested": {"z": 1, "a": [1.5, None, True]}},
+               "a": "x", "t": (1, 2)}
+    size = write_snapshot(tmp_path / "s.json", payload)
+    raw = (tmp_path / "s.json").read_bytes()
+    assert size == len(raw) and canonical_json(payload) in raw
+    loaded = read_snapshot(tmp_path / "s.json")
+    assert loaded["b"]["pairs"][5_002] == ["10.0.2.4", 5002, 5002 / 3.0, "é"] and loaded["t"] == [1, 2]
+
+    body = canonical_json(payload)                            # the earlier layout: checksum before the payload
+    old = json.dumps({"format": STATE_FORMAT, "version": STATE_VERSION,
+                      "sha256": hashlib.sha256(body).hexdigest()}, separators=(",", ":"))
+    (tmp_path / "old.json").write_bytes(old[:-1].encode() + b',"payload":' + body + b"}")
+    assert read_snapshot(tmp_path / "old.json") == loaded
+    with pytest.raises(ValueError):
+        write_snapshot(tmp_path / "nan.json", {"x": float("nan")})
+    assert not (tmp_path / "nan.json").exists() and not (tmp_path / "nan.json.tmp").exists()
