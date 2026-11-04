@@ -210,7 +210,7 @@ class ProcessingConfig(BaseModel):
     max_records_in_memory: int = 50000
     # PipelineResult.alerts keeps the most recent alerts only (counts cover the whole run;
     # stored alerts are in the database). Bounds memory on long runs.
-    max_alerts_in_memory: int = Field(default=100_000, gt=0)
+    max_alerts_in_memory: int = Field(default=10_000, gt=0)   # about 3 KB each; the database keeps all
 
 
 class IngestConfig(BaseModel):

@@ -118,7 +118,8 @@ class PipelineResult:
         self.total_records: int = 0
         self.total_windows: int = 0
         self.total_alerts: int = 0
-        self.alerts: list[Alert] = []
+        # a bounded deque: trimming the oldest alert is O(1) (deleting a list's first item shifts all others)
+        self._alerts: deque[Alert] = deque(maxlen=max_alerts)
         self.max_alerts = max_alerts
         self._class_counts: Counter[str] = Counter()
         self.features_history: deque[dict[str, Any]] = deque(maxlen=_FEATURE_HISTORY)
@@ -134,10 +135,13 @@ class PipelineResult:
         self.asset_policy: dict[str, Any] = {}
         self.state: Optional[dict[str, Any]] = None
 
+    @property
+    def alerts(self) -> list[Alert]:
+        """The most recent ``max_alerts`` alerts, oldest first (a copy)."""
+        return list(self._alerts)
+
     def add_alert(self, alert: Alert) -> None:
-        self.alerts.append(alert)
-        if self.max_alerts is not None and len(self.alerts) > self.max_alerts:
-            del self.alerts[0]
+        self._alerts.append(alert)
         self.total_alerts += 1
         self._class_counts[alert.threat_class.value] += 1
 
