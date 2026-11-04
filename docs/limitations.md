@@ -38,12 +38,17 @@
    its role. Window-level STATISTICAL_ANOMALY alerts are not attributed to
    hosts, so roles cannot exempt them; for example, a large *internal*
    backup can still raise one.
-4b. **Statistical stages are starved by regular pollers.** The statistical
-   and Isolation Forest detectors only score windows no rule explained.
-   A regular pair (a beacon, or a monitoring poller even when its alerts
-   are INFO) keeps the beaconing class "explained" in almost every window
-   while it lasts, so at sites with many pollers these stages score few
-   windows. The learning report shows how many they scored.
+4b. **What the window-level detectors skip.** The statistical and Isolation
+   Forest detectors neither score nor learn from windows where a rule found
+   activity that changes the window's totals (floods, scans, exfiltration,
+   DNS tunnelling and DGA, brute force, spam), nor windows the input covers
+   only in part (the start and end of a file). Beacons and regular pollers
+   do not block them any more (before 2026-11-02, a monitoring poller kept
+   24 of 4,322 windows scored in six hours of synthetic site traffic; now
+   4,196). Both report only increases: a sudden drop in traffic, such as an
+   outage, is not an alert. Unless a saved model is loaded, the Isolation
+   Forest trains on the first 100 eligible windows of a run (about eight
+   minutes), so anything unusual in those minutes becomes part of "normal".
 5. **Evidence takes time.** Beaconing needs at least 10 connections and
    exfiltration baselines need 10 windows of history. Window-level recall
    for these classes is therefore lower than episode-level recall.
