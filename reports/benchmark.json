@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-31T11:20:03+00:00",
+  "generated_at": "2026-11-04T08:08:28+00:00",
   "machine": {
     "platform": "Windows-10-10.0.19045-SP0",
     "python": "3.12.10",
@@ -25,20 +25,20 @@
         "DATA_EXFILTRATION": 4,
         "C2_BEACONING": 1
       },
-      "wall_seconds": 0.8051,
-      "records_per_second": 24355.9,
+      "wall_seconds": 0.7972,
+      "records_per_second": 24598.7,
       "window_processing_ms": {
         "p50": 0.269,
-        "p95": 14.572,
-        "max": 66.378
+        "p95": 13.849,
+        "max": 65.688
       },
       "alert_latency_after_close_ms": {
-        "p50": 21.508,
-        "p95": 51.012,
-        "max": 51.012
+        "p50": 21.005,
+        "p95": 49.511,
+        "max": 49.511
       },
       "peak_rss_mb": 138.4,
-      "cpu_percent_of_one_core": 99.0,
+      "cpu_percent_of_one_core": 100.0,
       "errors": 0,
       "seed": 1000
     },
@@ -56,20 +56,20 @@
         "DATA_EXFILTRATION": 4,
         "C2_BEACONING": 1
       },
-      "wall_seconds": 0.8033,
-      "records_per_second": 24410.4,
+      "wall_seconds": 0.7968,
+      "records_per_second": 24611.2,
       "window_processing_ms": {
-        "p50": 0.262,
-        "p95": 14.348,
-        "max": 73.284
+        "p50": 0.268,
+        "p95": 13.915,
+        "max": 70.85
       },
       "alert_latency_after_close_ms": {
-        "p50": 22.005,
-        "p95": 73.52,
-        "max": 73.52
+        "p50": 21.005,
+        "p95": 51.011,
+        "max": 51.011
       },
-      "peak_rss_mb": 141.1,
-      "cpu_percent_of_one_core": 101.1,
+      "peak_rss_mb": 142.4,
+      "cpu_percent_of_one_core": 100.0,
       "errors": 0,
       "seed": 1001
     },
@@ -87,20 +87,20 @@
         "DATA_EXFILTRATION": 4,
         "C2_BEACONING": 1
       },
-      "wall_seconds": 0.9006,
-      "records_per_second": 21775.6,
+      "wall_seconds": 0.8123,
+      "records_per_second": 24140.4,
       "window_processing_ms": {
         "p50": 0.272,
-        "p95": 14.488,
-        "max": 121.472
+        "p95": 14.52,
+        "max": 72.005
       },
       "alert_latency_after_close_ms": {
-        "p50": 21.005,
-        "p95": 62.015,
-        "max": 62.015
+        "p50": 21.004,
+        "p95": 61.512,
+        "max": 61.512
       },
-      "peak_rss_mb": 143.5,
-      "cpu_percent_of_one_core": 100.6,
+      "peak_rss_mb": 146.8,
+      "cpu_percent_of_one_core": 100.0,
       "errors": 0,
       "seed": 1002
     },
@@ -118,20 +118,20 @@
         "DATA_EXFILTRATION": 4,
         "C2_BEACONING": 1
       },
-      "wall_seconds": 0.8118,
-      "records_per_second": 24155.4,
+      "wall_seconds": 0.8076,
+      "records_per_second": 24282.2,
       "window_processing_ms": {
-        "p50": 0.267,
-        "p95": 14.513,
-        "max": 72.267
+        "p50": 0.274,
+        "p95": 13.894,
+        "max": 70.817
       },
       "alert_latency_after_close_ms": {
-        "p50": 23.005,
-        "p95": 72.522,
-        "max": 72.522
+        "p50": 16.503,
+        "p95": 51.011,
+        "max": 51.011
       },
-      "peak_rss_mb": 146.9,
-      "cpu_percent_of_one_core": 100.1,
+      "peak_rss_mb": 148.5,
+      "cpu_percent_of_one_core": 100.6,
       "errors": 0,
       "seed": 1003
     },
@@ -149,70 +149,70 @@
         "DATA_EXFILTRATION": 4,
         "C2_BEACONING": 1
       },
-      "wall_seconds": 0.8245,
-      "records_per_second": 23783.0,
+      "wall_seconds": 0.8033,
+      "records_per_second": 24411.4,
       "window_processing_ms": {
-        "p50": 0.263,
-        "p95": 14.53,
-        "max": 72.417
+        "p50": 0.265,
+        "p95": 14.412,
+        "max": 69.881
       },
       "alert_latency_after_close_ms": {
         "p50": 21.005,
-        "p95": 58.522,
-        "max": 58.522
+        "p95": 52.511,
+        "max": 52.511
       },
-      "peak_rss_mb": 148.5,
-      "cpu_percent_of_one_core": 100.4,
+      "peak_rss_mb": 149.6,
+      "cpu_percent_of_one_core": 99.2,
       "errors": 0,
       "seed": 1004
     }
   ],
   "statistics": {
     "throughput_records_per_sec": {
-      "mean": 23696.06,
-      "median": 24155.4,
-      "stdev": 1101.407,
-      "min": 21775.6,
-      "max": 24410.4
+      "mean": 24408.78,
+      "median": 24411.4,
+      "stdev": 203.163,
+      "min": 24140.4,
+      "max": 24611.2
     },
     "window_processing_p95_ms": {
-      "mean": 14.49,
-      "median": 14.513,
-      "stdev": 0.085,
-      "min": 14.348,
-      "max": 14.572
+      "mean": 14.118,
+      "median": 13.915,
+      "stdev": 0.321,
+      "min": 13.849,
+      "max": 14.52
     },
     "alert_latency_after_close_p95_ms": {
-      "mean": 63.518,
-      "median": 62.015,
-      "stdev": 9.549,
-      "min": 51.012,
-      "max": 73.52
+      "mean": 53.111,
+      "median": 51.011,
+      "stdev": 4.814,
+      "min": 49.511,
+      "max": 61.512
     },
     "peak_rss_mb": {
-      "mean": 143.68,
-      "median": 143.5,
-      "stdev": 4.128,
+      "mean": 145.14,
+      "median": 146.8,
+      "stdev": 4.66,
       "min": 138.4,
-      "max": 148.5
+      "max": 149.6
     },
     "cpu_percent_of_one_core": {
-      "mean": 100.24,
-      "median": 100.4,
-      "stdev": 0.783,
-      "min": 99.0,
-      "max": 101.1
+      "mean": 99.96,
+      "median": 100.0,
+      "stdev": 0.498,
+      "min": 99.2,
+      "max": 100.6
     }
   },
   "pcap": {
     "packets": 10000,
     "runs": 3,
     "packets_per_second": {
-      "mean": 3856.251,
-      "median": 3897.313,
-      "stdev": 86.97,
-      "min": 3756.353,
-      "max": 3915.088
+      "mean": 3920.44,
+      "median": 3992.217,
+      "stdev": 137.488,
+      "min": 3761.918,
+      "max": 4007.185
     },
     "alerts_by_class": {
       "SYN_FLOOD": 1
@@ -221,12 +221,12 @@
   "targets": {
     "throughput": {
       "description": ">= 1000 records/s in every run",
-      "worst": 21775.6,
+      "worst": 24140.4,
       "met": true
     },
     "alert_latency": {
       "description": "P95 alert latency after window close < 2000 ms in every run",
-      "worst": 73.52,
+      "worst": 61.512,
       "met": true
     }
   }

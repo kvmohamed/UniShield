@@ -1,6 +1,6 @@
 # UniShield — Pipeline Benchmark
 
-Generated 2026-10-31T11:20:03+00:00 by `scripts/benchmark_pipeline.py`.
+Generated 2026-11-04T08:08:28+00:00 by `scripts/benchmark_pipeline.py`.
 
 - Machine: Windows-10-10.0.19045-SP0, AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD, 12 logical CPUs, 7.4 GB RAM
 - Python 3.12.10
@@ -11,30 +11,30 @@ Generated 2026-10-31T11:20:03+00:00 by `scripts/benchmark_pipeline.py`.
 
 | Measure | Mean | Median | SD | Min | Max |
 |---|---|---|---|---|---|
-| Throughput (records/s) | 23696.06 | 24155.4 | 1101.407 | 21775.6 | 24410.4 |
-| Window processing P95 (ms) | 14.49 | 14.513 | 0.085 | 14.348 | 14.572 |
-| Alert latency after window close, P95 (ms) | 63.518 | 62.015 | 9.549 | 51.012 | 73.52 |
-| Peak resident memory (MB) | 143.68 | 143.5 | 4.128 | 138.4 | 148.5 |
-| CPU (% of one core) | 100.24 | 100.4 | 0.783 | 99.0 | 101.1 |
+| Throughput (records/s) | 24408.78 | 24411.4 | 203.163 | 24140.4 | 24611.2 |
+| Window processing P95 (ms) | 14.118 | 13.915 | 0.321 | 13.849 | 14.52 |
+| Alert latency after window close, P95 (ms) | 53.111 | 51.011 | 4.814 | 49.511 | 61.512 |
+| Peak resident memory (MB) | 145.14 | 146.8 | 4.66 | 138.4 | 149.6 |
+| CPU (% of one core) | 99.96 | 100.0 | 0.498 | 99.2 | 100.6 |
 
 ## Targets
 
-- Met: >= 1000 records/s in every run (worst run: 21775.6)
-- Met: P95 alert latency after window close < 2000 ms in every run (worst run: 73.52)
+- Met: >= 1000 records/s in every run (worst run: 24140.4)
+- Met: P95 alert latency after window close < 2000 ms in every run (worst run: 61.512)
 
 ## Per run
 
 | Seed | Records | Windows | Alerts | Wall (s) | Records/s | Window P95 (ms) | Alert latency P95 (ms) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|---|---|
-| 1000 | 19,610 | 453 | 12 | 0.8051 | 24,355.9 | 14.572 | 51.012 | 138.4 |
-| 1001 | 19,610 | 464 | 12 | 0.8033 | 24,410.4 | 14.348 | 73.52 | 141.1 |
-| 1002 | 19,610 | 446 | 12 | 0.9006 | 21,775.6 | 14.488 | 62.015 | 143.5 |
-| 1003 | 19,610 | 468 | 13 | 0.8118 | 24,155.4 | 14.513 | 72.522 | 146.9 |
-| 1004 | 19,610 | 456 | 12 | 0.8245 | 23,783.0 | 14.53 | 58.522 | 148.5 |
+| 1000 | 19,610 | 453 | 12 | 0.7972 | 24,598.7 | 13.849 | 49.511 | 138.4 |
+| 1001 | 19,610 | 464 | 12 | 0.7968 | 24,611.2 | 13.915 | 51.011 | 142.4 |
+| 1002 | 19,610 | 446 | 12 | 0.8123 | 24,140.4 | 14.52 | 61.512 | 146.8 |
+| 1003 | 19,610 | 468 | 13 | 0.8076 | 24,282.2 | 13.894 | 51.011 | 148.5 |
+| 1004 | 19,610 | 456 | 12 | 0.8033 | 24,411.4 | 14.412 | 52.511 | 149.6 |
 
 ## PCAP path
 
-Offline parsing of a written 10,000-packet SYN-flood capture with scapy, sessionization and detection (3 runs): mean 3,856.251 packets/s (median 3,897.313, min 3,756.353, max 3,915.088). Packet parsing in Python is the slowest stage; for high-rate captures, convert to Zeek logs first and replay those.
+Offline parsing of a written 10,000-packet SYN-flood capture with scapy, sessionization and detection (3 runs): mean 3,920.44 packets/s (median 3,992.217, min 3,761.918, max 4,007.185). Packet parsing in Python is the slowest stage; for high-rate captures, convert to Zeek logs first and replay those.
 
 ## Notes
 

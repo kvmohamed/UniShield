@@ -1,6 +1,6 @@
 # UniShield — Real-Time Verification
 
-Generated 2026-10-31T11:22:19+00:00 by `scripts/replay_stream.py`.
+Generated 2026-11-04T08:10:51+00:00 by `scripts/replay_stream.py`.
 
 ## Classification
 
@@ -19,12 +19,12 @@ Records are processed one at a time as they arrive; each 10 s window (sliding ev
 
 | Stage | Mean | Median | SD | Min | Max |
 |---|---|---|---|---|---|
-| Window close delay (window end → window closed) | 39.893 | 40.5 | 27.735 | 2.8 | 135.9 |
-| Processing (window closed → alert stored) | 23.677 | 40.01 | 20.858 | 0.0 | 44.52 |
-| API visibility (stored → first returned by API) | 30.952 | 10.5 | 34.956 | 4.0 | 102.1 |
-| End to end (window end → visible in API) | 94.515 | 97.9 | 39.966 | 13.9 | 174.6 |
+| Window close delay (window end → window closed) | 36.508 | 41.0 | 20.628 | 3.0 | 64.6 |
+| Processing (window closed → alert stored) | 24.237 | 39.76 | 20.436 | 0.75 | 44.26 |
+| API visibility (stored → first returned by API) | 43.546 | 46.15 | 27.076 | 4.5 | 103.3 |
+| End to end (window end → visible in API) | 104.315 | 117.6 | 42.208 | 13.7 | 154.6 |
 
-P95 end-to-end latency per run: mean 105.18 ms, median 100.1 ms, SD 21.775, min 81.9, max 140.9 (n = 5 runs).
+P95 end-to-end latency per run: mean 128.2 ms, median 127.4 ms, SD 13.211, min 111.9, max 143.0 (n = 5 runs).
 
 Alerts never returned by the API: 0.
 
@@ -34,13 +34,13 @@ Alerts never returned by the API: 0.
 |---|---|---|---|---|---|
 | 2000 | 3,348 | 57 | 5 | 483.3 | 24.17 |
 | 2001 | 3,348 | 58 | 5 | 479.0 | 23.96 |
-| 2002 | 3,348 | 55 | 5 | 483.7 | 24.2 |
+| 2002 | 3,348 | 55 | 5 | 483.7 | 24.19 |
 | 2003 | 3,348 | 56 | 6 | 480.4 | 24.03 |
-| 2004 | 3,348 | 58 | 6 | 485.8 | 24.3 |
+| 2004 | 3,348 | 58 | 5 | 485.8 | 24.3 |
 
 ## Throughput headroom (from reports/benchmark.md)
 
-Unpaced, the pipeline processed 23,696.06 records/s on average (min 21,775.6) with P95 alert latency after window close of 63.518 ms, so at these replay rates it is idle most of the time.
+Unpaced, the pipeline processed 24,408.78 records/s on average (min 24,140.4) with P95 alert latency after window close of 53.111 ms, so at these replay rates it is idle most of the time.
 
 ## Interpretation
 

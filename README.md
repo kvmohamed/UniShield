@@ -215,18 +215,18 @@ the default `rules` mode and no other rule class (`reports/demo_detection.json`;
 
 | Measure | Mean | Min | Max |
 |---|---|---|---|
-| Throughput, records/s (target ≥ 1,000) | 23,696 | 21,776 | 24,410 |
-| P95 alert latency after window close, ms (target < 2,000) | 63.5 | 51.0 | 73.5 |
-| Window processing P95, ms | 14.5 | 14.3 | 14.6 |
-| Peak resident memory, MB | 144 | 138 | 148 |
-| PCAP path (scapy parsing + sessionizer), packets/s | 3,856 | 3,756 | 3,915 |
+| Throughput, records/s (target ≥ 1,000) | 24,409 | 24,140 | 24,611 |
+| P95 alert latency after window close, ms (target < 2,000) | 53.1 | 49.5 | 61.5 |
+| Window processing P95, ms | 14.1 | 13.8 | 14.5 |
+| Peak resident memory, MB | 145 | 138 | 150 |
+| PCAP path (scapy parsing + sessionizer), packets/s | 3,920 | 3,762 | 4,007 |
 
 **Real-time replay** (`reports/realtime_verdict.md`, 5 paced replays at 20×,
 API polled every 0.1 s): from the end of an alert's window in replayed time to
-the alert being returned by the API took a median of 97.9 ms of wall time
-(max 175 ms; per-run P95 mean 105 ms), of which window-close wait 40 ms,
-detection + storage 40 ms and API polling 10 ms (medians). All 27 alerts
-reached the API. Classification: near-real-time event-time processing of
+the alert being returned by the API took a median of 117.6 ms of wall time
+(max 155 ms; per-run P95 mean 128 ms), of which window-close wait 41 ms,
+detection + storage 40 ms and API polling 46 ms (medians; the API is polled
+every 0.1 s). All 26 alerts reached the API. Classification: near-real-time event-time processing of
 replayed traffic. The live inputs (NetFlow/IPFIX, Zeek follow) have been
 exercised with synthetic loopback feeds only; their latency with real
 exporters has not been measured.
