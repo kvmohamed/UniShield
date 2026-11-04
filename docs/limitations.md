@@ -99,16 +99,16 @@
 12. **Real-traffic precision is low without site tuning, and tuning needs a
     clean baseline.** On CIC-IDS2017 (8 days) and five CTU-13 scenarios
     (`reports/public_dataset_evaluation.md`) the default rules flagged most
-    attack hosts (19/23 and 8/15) but only 7–35 % (lab) and 1–5 %
+    attack hosts (19/23 and 8/15) but only 7–34 % (lab) and at most 5 %
     (university) of alerts named one. Thresholds learned from CIC-IDS2017's
-    attack-free Monday raised precision to 76–97 % on five of seven days
+    attack-free Monday raised precision to 76–100 % on five of seven days
     while keeping almost every host, but lost the botnet and web-attack days;
     thresholds learned from CTU-13 "background" traffic (unverified, with
     scanning and P2P) lost 7 of 8 detected hosts. Web attacks are not visible
     in flow metadata, bots with
     very few flows are missed, and the DDoS thresholds suit high-rate floods
     only. The synthetic-trained window model does not transfer (ROC-AUC 0.53
-    and 0.56). For evaluation, CIC-IDS2017 files were time-sorted and their
+    and 0.55). For evaluation, CIC-IDS2017 files were time-sorted and their
     minute-resolution timestamps spread within each minute. An asset
     inventory of the servers an operator would know (CIC-IDS2017's published
     DNS/domain controller and servers, CTU-13's resolver) changed no result,

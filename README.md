@@ -259,34 +259,34 @@ Monday, the attack-free day):
 
 | Day (attacks) | Attack hosts flagged, default → tuned | Alerts, default → tuned | Host-level precision, default → tuned |
 |---|---|---|---|
-| Tuesday (FTP/SSH brute force) | 2/2 → 2/2 | 1,163 → 115 | 0.14 → 0.83 |
-| Wednesday (DoS, Heartbleed) | 3/3 → 3/3 | 939 → 111 | 0.18 → 0.78 |
-| Thursday morning (web attacks) | 1/2 → 0/2 | 513 → 13 | 0.07 → 0.00 |
-| Thursday afternoon (infiltration) | 2/2 → 2/2 | 325 → 84 | 0.21 → 0.76 |
-| Friday morning (botnet) | 7/10 → 2/10 | 469 → 30 | 0.35 → 0.50 |
-| Friday afternoon (port scan) | 2/2 → 2/2 | 173 → 35 | 0.28 → 0.97 |
-| Friday afternoon (DDoS) | 2/2 → 2/2 | 155 → 24 | 0.26 → 0.96 |
+| Tuesday (FTP/SSH brute force) | 2/2 → 2/2 | 1,162 → 115 | 0.14 → 0.84 |
+| Wednesday (DoS, Heartbleed) | 3/3 → 3/3 | 965 → 110 | 0.18 → 0.79 |
+| Thursday morning (web attacks) | 1/2 → 0/2 | 514 → 13 | 0.07 → 0.00 |
+| Thursday afternoon (infiltration) | 2/2 → 2/2 | 328 → 84 | 0.21 → 0.76 |
+| Friday morning (botnet) | 7/10 → 2/10 | 481 → 29 | 0.34 → 0.52 |
+| Friday afternoon (port scan) | 2/2 → 2/2 | 162 → 35 | 0.30 → 0.97 |
+| Friday afternoon (DDoS) | 2/2 → 2/2 | 149 → 23 | 0.27 → 1.00 |
 
 *CTU-13* (5 botnet scenarios, 1.24 M Argus flows from a university network;
 thresholds learned from the other four scenarios):
 
 | Scenario (botnet) | Infected hosts flagged, default → tuned | Alerts, default → tuned | Alerts naming an infected host (default) | First alert, default |
 |---|---|---|---|---|
-| 5 (Virut) | 1/1 → 0/1 | 46 → 28 | 1 | 719 s |
-| 6 (Menti, spam) | 1/1 → 1/1 | 567 → 199 | 13 | 491 s |
-| 7 (Sogou, 63 botnet flows) | 0/1 → 0/1 | 85 → 23 | 0 | – |
-| 11 (Rbot) | 3/3 → 0/3 | 61 → 18 | 3 | 38–81 s |
-| 12 (NSIS.ay, P2P) | 3/9 → 0/9 | 313 → 139 | 5 | 119–180 s |
+| 5 (Virut) | 1/1 → 0/1 | 55 → 28 | 1 | 719 s |
+| 6 (Menti, spam) | 1/1 → 1/1 | 586 → 199 | 13 | 491 s |
+| 7 (Sogou, 63 botnet flows) | 0/1 → 0/1 | 89 → 23 | 0 | – |
+| 11 (Rbot) | 3/3 → 0/3 | 64 → 18 | 3 | 38–81 s |
+| 12 (NSIS.ay, P2P) | 3/9 → 0/9 | 339 → 139 | 5 | 119–180 s |
 
 What this shows:
 
 - With default thresholds most attack hosts are flagged (19/23 on CIC-IDS2017,
-  8/15 on CTU-13), but most alerts are false: precision 0.07–0.35 on the lab
-  network and 0.01–0.05 on the university network, where beaconing,
+  8/15 on CTU-13), but most alerts are false: precision 0.07–0.34 on the lab
+  network and at most 0.05 on the university network, where beaconing,
   exfiltration and scan rules fire on polling, peer-to-peer and upload traffic.
 - Site tuning works when the learning traffic is really benign: learning from
-  CIC-IDS2017's attack-free Monday cut alerts 5–40 times and raised precision
-  to 0.76–0.97 on five of seven days while keeping almost every attack host,
+  CIC-IDS2017's attack-free Monday cut alerts 4–40 times and raised precision
+  to 0.76–1.00 on five of seven days while keeping almost every attack host,
   at the cost of missing the botnet and web-attack days. Learning from CTU-13
   "background" traffic, which is unverified and contains scanning and heavy
   P2P, loosened the thresholds so far that 7 of 8 detected hosts were lost.
@@ -303,7 +303,11 @@ What this shows:
 - Remaining gaps: web attacks are invisible in flow metadata, bots with very
   few flows are missed, and the DDoS thresholds suit high-rate floods only.
 - The window model trained on synthetic data does not transfer (ROC-AUC 0.53
-  on CTU-13 and 0.56 on CIC-IDS2017 windows).
+  on CTU-13 and 0.55 on CIC-IDS2017 windows).
+- Since the window-level detectors are no longer starved by regular traffic
+  (2026-11-02), they raise a few STATISTICAL_ANOMALY alerts on CTU-13 (3–26
+  per scenario, none of them naming a host); which hosts are flagged did not
+  change on either dataset.
 
 **Soak test** (`reports/soak_test.md`, 30 minutes of wall time at 1,000
 records/s covering 4 h of synthetic site traffic, state snapshots every

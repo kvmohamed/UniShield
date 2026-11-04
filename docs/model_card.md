@@ -64,11 +64,12 @@ small check-in flow each.
 From `reports/public_dataset_evaluation.md`:
 
 - trained on the synthetic dataset and scored on real windows: ROC-AUC 0.53
-  (CTU-13, 3,263 windows) and 0.56 (CIC-IDS2017, 29,396 windows) — about
+  (CTU-13, 3,263 windows) and 0.55 (CIC-IDS2017, 29,396 windows) — about
   chance; it does not transfer from the generator to a real network;
 - trained on the other files of the same dataset and tested on each held-out
-  file: ROC-AUC 0.33–0.72 (CTU-13 scenarios) and 0.53–0.84 (CIC-IDS2017 days),
-  with almost no windows above the calibrated thresholds.
+  file: ROC-AUC 0.33–0.72 (CTU-13 scenarios) and 0.53–0.99 (CIC-IDS2017 days),
+  with almost no windows above the calibrated thresholds except on the DDoS
+  day (47 %), which resembles the DoS day in its training files.
 
 Do not enable `hybrid` mode on a real network on the strength of the
 synthetic scores.

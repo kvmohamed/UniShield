@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-29 07:41 UTC",
+  "generated_at": "2026-11-04 06:22 UTC",
   "datasets": [
     {
       "dataset": "CTU-13 (Stratosphere Lab, CTU Prague, 2011)",
@@ -51,14 +51,14 @@
             },
             "rules_statistical": {
               "tp": 34,
-              "fp": 128,
-              "tn": 31,
+              "fp": 129,
+              "tn": 30,
               "fn": 3,
-              "precision": 0.2099,
+              "precision": 0.2086,
               "recall": 0.9189,
-              "f1": 0.3417,
-              "false_positive_rate": 0.805,
-              "accuracy": 0.3316,
+              "f1": 0.34,
+              "false_positive_rate": 0.8113,
+              "accuracy": 0.3265,
               "recall_by_class": {
                 "BOTNET": 0.9189
               },
@@ -71,9 +71,9 @@
           "host": {
             "attack_hosts": 3,
             "attack_hosts_detected": 3,
-            "alerts": 61,
+            "alerts": 64,
             "alerts_involving_attack_hosts": 3,
-            "alert_precision_host_level": 0.0492,
+            "alert_precision_host_level": 0.0469,
             "other_hosts_named": 70,
             "first_alert_delay_sec": [
               37.5,
@@ -96,6 +96,10 @@
               "PORT_SCAN": {
                 "alerts": 3,
                 "involving_attack_hosts": 3
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 3,
+                "involving_attack_hosts": 0
               }
             }
           }
@@ -154,9 +158,9 @@
           "host": {
             "attack_hosts": 9,
             "attack_hosts_detected": 3,
-            "alerts": 313,
+            "alerts": 339,
             "alerts_involving_attack_hosts": 5,
-            "alert_precision_host_level": 0.016,
+            "alert_precision_host_level": 0.0147,
             "other_hosts_named": 199,
             "first_alert_delay_sec": [
               118.6,
@@ -179,6 +183,10 @@
               "PORT_SCAN": {
                 "alerts": 14,
                 "involving_attack_hosts": 3
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 26,
+                "involving_attack_hosts": 0
               }
             }
           }
@@ -237,9 +245,9 @@
           "host": {
             "attack_hosts": 1,
             "attack_hosts_detected": 1,
-            "alerts": 46,
+            "alerts": 55,
             "alerts_involving_attack_hosts": 1,
-            "alert_precision_host_level": 0.0217,
+            "alert_precision_host_level": 0.0182,
             "other_hosts_named": 40,
             "first_alert_delay_sec": [
               719.1
@@ -255,6 +263,10 @@
               },
               "HOST_SCAN": {
                 "alerts": 2,
+                "involving_attack_hosts": 0
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 9,
                 "involving_attack_hosts": 0
               }
             }
@@ -314,9 +326,9 @@
           "host": {
             "attack_hosts": 1,
             "attack_hosts_detected": 1,
-            "alerts": 567,
+            "alerts": 586,
             "alerts_involving_attack_hosts": 13,
-            "alert_precision_host_level": 0.0229,
+            "alert_precision_host_level": 0.0222,
             "other_hosts_named": 197,
             "first_alert_delay_sec": [
               491.3
@@ -349,6 +361,10 @@
               "SPAM_ACTIVITY": {
                 "alerts": 9,
                 "involving_attack_hosts": 9
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 19,
+                "involving_attack_hosts": 0
               }
             }
           }
@@ -407,7 +423,7 @@
           "host": {
             "attack_hosts": 1,
             "attack_hosts_detected": 0,
-            "alerts": 85,
+            "alerts": 89,
             "alerts_involving_attack_hosts": 0,
             "alert_precision_host_level": 0.0,
             "other_hosts_named": 71,
@@ -436,6 +452,10 @@
               "PORT_SCAN": {
                 "alerts": 18,
                 "involving_attack_hosts": 0
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 4,
+                "involving_attack_hosts": 0
               }
             }
           }
@@ -443,9 +463,9 @@
       ],
       "cross_domain": {
         "trained_on": "windows_synthetic.csv",
-        "train_windows": 13757,
-        "pr_auc": 0.569,
-        "roc_auc": 0.5262,
+        "train_windows": 14914,
+        "pr_auc": 0.5714,
+        "roc_auc": 0.5309,
         "at_0.5": {
           "precision": 0.5573,
           "recall": 1.0,
@@ -453,9 +473,9 @@
           "false_positive_rate": 0.9931
         },
         "at_0.9": {
-          "precision": 0.5572,
-          "recall": 0.9994,
-          "f1": 0.7155,
+          "precision": 0.5573,
+          "recall": 1.0,
+          "f1": 0.7157,
           "false_positive_rate": 0.9931
         }
       },
@@ -593,7 +613,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2670.0
+                "learned": 183.0
+              },
+              "anomaly.min_score": {
+                "default": 0.6,
+                "learned": 0.673
               }
             },
             "window": {
@@ -696,7 +720,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 819.0
+                "learned": 144.0
+              },
+              "anomaly.min_score": {
+                "default": 0.6,
+                "learned": 0.695
               }
             },
             "window": {
@@ -807,7 +835,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 1440.0
+                "learned": 709.0
+              },
+              "anomaly.min_score": {
+                "default": 0.6,
+                "learned": 0.696
               }
             },
             "window": {
@@ -910,7 +942,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 220.0
+                "learned": 709.0
+              },
+              "anomaly.min_score": {
+                "default": 0.6,
+                "learned": 0.696
               }
             },
             "window": {
@@ -1027,7 +1063,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2260.0
+                "learned": 292.0
+              },
+              "anomaly.min_score": {
+                "default": 0.6,
+                "learned": 0.695
               }
             },
             "window": {
@@ -1100,9 +1140,9 @@
           "scenario11_capture20110818-2.binetflow": {
             "attack_hosts": 3,
             "attack_hosts_detected": 3,
-            "alerts": 61,
+            "alerts": 64,
             "alerts_involving_attack_hosts": 3,
-            "alert_precision_host_level": 0.0492,
+            "alert_precision_host_level": 0.0469,
             "other_hosts_named": 70,
             "first_alert_delay_sec": [
               37.5,
@@ -1125,15 +1165,19 @@
               "PORT_SCAN": {
                 "alerts": 3,
                 "involving_attack_hosts": 3
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 3,
+                "involving_attack_hosts": 0
               }
             }
           },
           "scenario12_capture20110819.binetflow": {
             "attack_hosts": 9,
             "attack_hosts_detected": 3,
-            "alerts": 313,
+            "alerts": 339,
             "alerts_involving_attack_hosts": 5,
-            "alert_precision_host_level": 0.016,
+            "alert_precision_host_level": 0.0147,
             "other_hosts_named": 199,
             "first_alert_delay_sec": [
               118.6,
@@ -1156,15 +1200,19 @@
               "PORT_SCAN": {
                 "alerts": 14,
                 "involving_attack_hosts": 3
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 26,
+                "involving_attack_hosts": 0
               }
             }
           },
           "scenario5_capture20110815-2.binetflow": {
             "attack_hosts": 1,
             "attack_hosts_detected": 1,
-            "alerts": 46,
+            "alerts": 55,
             "alerts_involving_attack_hosts": 1,
-            "alert_precision_host_level": 0.0217,
+            "alert_precision_host_level": 0.0182,
             "other_hosts_named": 40,
             "first_alert_delay_sec": [
               719.1
@@ -1181,15 +1229,19 @@
               "HOST_SCAN": {
                 "alerts": 2,
                 "involving_attack_hosts": 0
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 9,
+                "involving_attack_hosts": 0
               }
             }
           },
           "scenario6_capture20110816.binetflow": {
             "attack_hosts": 1,
             "attack_hosts_detected": 1,
-            "alerts": 567,
+            "alerts": 586,
             "alerts_involving_attack_hosts": 13,
-            "alert_precision_host_level": 0.0229,
+            "alert_precision_host_level": 0.0222,
             "other_hosts_named": 197,
             "first_alert_delay_sec": [
               491.3
@@ -1222,13 +1274,17 @@
               "SPAM_ACTIVITY": {
                 "alerts": 9,
                 "involving_attack_hosts": 9
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 19,
+                "involving_attack_hosts": 0
               }
             }
           },
           "scenario7_capture20110816-2.binetflow": {
             "attack_hosts": 1,
             "attack_hosts_detected": 0,
-            "alerts": 85,
+            "alerts": 89,
             "alerts_involving_attack_hosts": 0,
             "alert_precision_host_level": 0.0,
             "other_hosts_named": 71,
@@ -1256,6 +1312,10 @@
               },
               "PORT_SCAN": {
                 "alerts": 18,
+                "involving_attack_hosts": 0
+              },
+              "STATISTICAL_ANOMALY": {
+                "alerts": 4,
                 "involving_attack_hosts": 0
               }
             }
@@ -1309,7 +1369,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2670.0
+                  "learned": 183.0
+                },
+                "anomaly.min_score": {
+                  "default": 0.6,
+                  "learned": 0.673
                 }
               },
               "window": {
@@ -1412,7 +1476,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 819.0
+                  "learned": 144.0
+                },
+                "anomaly.min_score": {
+                  "default": 0.6,
+                  "learned": 0.695
                 }
               },
               "window": {
@@ -1523,7 +1591,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 1440.0
+                  "learned": 709.0
+                },
+                "anomaly.min_score": {
+                  "default": 0.6,
+                  "learned": 0.696
                 }
               },
               "window": {
@@ -1626,7 +1698,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 220.0
+                  "learned": 709.0
+                },
+                "anomaly.min_score": {
+                  "default": 0.6,
+                  "learned": 0.696
                 }
               },
               "window": {
@@ -1743,7 +1819,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2260.0
+                  "learned": 292.0
+                },
+                "anomaly.min_score": {
+                  "default": 0.6,
+                  "learned": 0.695
                 }
               },
               "window": {
@@ -1861,14 +1941,14 @@
             },
             "rules_statistical": {
               "tp": 211,
-              "fp": 301,
-              "tn": 605,
+              "fp": 297,
+              "tn": 609,
               "fn": 0,
-              "precision": 0.4121,
+              "precision": 0.4154,
               "recall": 1.0,
-              "f1": 0.5837,
-              "false_positive_rate": 0.3322,
-              "accuracy": 0.7305,
+              "f1": 0.587,
+              "false_positive_rate": 0.3278,
+              "accuracy": 0.7341,
               "recall_by_class": {
                 "DDOS_VOLUMETRIC": 1.0
               },
@@ -1881,9 +1961,9 @@
           "host": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 155,
+            "alerts": 149,
             "alerts_involving_attack_hosts": 40,
-            "alert_precision_host_level": 0.2581,
+            "alert_precision_host_level": 0.2685,
             "other_hosts_named": 8,
             "first_alert_delay_sec": [
               59.8,
@@ -1907,7 +1987,7 @@
                 "involving_attack_hosts": 18
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 91,
+                "alerts": 85,
                 "involving_attack_hosts": 0
               }
             }
@@ -1946,17 +2026,17 @@
               "delay_median_sec": 10.0
             },
             "rules_statistical": {
-              "tp": 175,
-              "fp": 598,
-              "tn": 989,
-              "fn": 39,
-              "precision": 0.2264,
-              "recall": 0.8178,
-              "f1": 0.3546,
-              "false_positive_rate": 0.3768,
-              "accuracy": 0.6463,
+              "tp": 164,
+              "fp": 517,
+              "tn": 1070,
+              "fn": 50,
+              "precision": 0.2408,
+              "recall": 0.7664,
+              "f1": 0.3665,
+              "false_positive_rate": 0.3258,
+              "accuracy": 0.6852,
               "recall_by_class": {
-                "PORT_SCAN": 0.8178
+                "PORT_SCAN": 0.7664
               },
               "episodes": 6,
               "episodes_detected": 5,
@@ -1967,9 +2047,9 @@
           "host": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 173,
+            "alerts": 162,
             "alerts_involving_attack_hosts": 48,
-            "alert_precision_host_level": 0.2775,
+            "alert_precision_host_level": 0.2963,
             "other_hosts_named": 14,
             "first_alert_delay_sec": [
               2471.1,
@@ -2001,7 +2081,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 86,
+                "alerts": 75,
                 "involving_attack_hosts": 0
               }
             }
@@ -2040,17 +2120,17 @@
               "delay_median_sec": 25.0
             },
             "rules_statistical": {
-              "tp": 424,
-              "fp": 836,
-              "tn": 1157,
-              "fn": 468,
-              "precision": 0.3365,
-              "recall": 0.4753,
-              "f1": 0.394,
-              "false_positive_rate": 0.4195,
-              "accuracy": 0.548,
+              "tp": 429,
+              "fp": 826,
+              "tn": 1167,
+              "fn": 463,
+              "precision": 0.3418,
+              "recall": 0.4809,
+              "f1": 0.3996,
+              "false_positive_rate": 0.4145,
+              "accuracy": 0.5532,
               "recall_by_class": {
-                "C2_BEACONING": 0.4753
+                "C2_BEACONING": 0.4809
               },
               "episodes": 2,
               "episodes_detected": 2,
@@ -2061,9 +2141,9 @@
           "host": {
             "attack_hosts": 10,
             "attack_hosts_detected": 7,
-            "alerts": 469,
+            "alerts": 481,
             "alerts_involving_attack_hosts": 162,
-            "alert_precision_host_level": 0.3454,
+            "alert_precision_host_level": 0.3368,
             "other_hosts_named": 23,
             "first_alert_delay_sec": [
               169.2,
@@ -2092,7 +2172,7 @@
                 "involving_attack_hosts": 2
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 109,
+                "alerts": 121,
                 "involving_attack_hosts": 0
               }
             }
@@ -2129,14 +2209,14 @@
             },
             "rules_statistical": {
               "tp": 0,
-              "fp": 3421,
-              "tn": 2403,
+              "fp": 3366,
+              "tn": 2458,
               "fn": 0,
               "precision": 0.0,
               "recall": 0.0,
               "f1": 0.0,
-              "false_positive_rate": 0.5874,
-              "accuracy": 0.4126,
+              "false_positive_rate": 0.578,
+              "accuracy": 0.422,
               "recall_by_class": {},
               "episodes": 0,
               "episodes_detected": 0,
@@ -2147,7 +2227,7 @@
           "host": {
             "attack_hosts": 0,
             "attack_hosts_detected": 0,
-            "alerts": 1093,
+            "alerts": 1141,
             "alerts_involving_attack_hosts": 0,
             "alert_precision_host_level": 0.0,
             "other_hosts_named": 139,
@@ -2174,7 +2254,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 300,
+                "alerts": 348,
                 "involving_attack_hosts": 0
               }
             }
@@ -2213,17 +2293,17 @@
               "delay_median_sec": 5.0
             },
             "rules_statistical": {
-              "tp": 60,
-              "fp": 1228,
-              "tn": 1643,
-              "fn": 10,
-              "precision": 0.0466,
-              "recall": 0.8571,
-              "f1": 0.0884,
-              "false_positive_rate": 0.4277,
-              "accuracy": 0.5791,
+              "tp": 61,
+              "fp": 1204,
+              "tn": 1667,
+              "fn": 9,
+              "precision": 0.0482,
+              "recall": 0.8714,
+              "f1": 0.0913,
+              "false_positive_rate": 0.4194,
+              "accuracy": 0.5876,
               "recall_by_class": {
-                "DATA_EXFILTRATION": 0.8571
+                "DATA_EXFILTRATION": 0.8714
               },
               "episodes": 3,
               "episodes_detected": 3,
@@ -2234,9 +2314,9 @@
           "host": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 325,
+            "alerts": 328,
             "alerts_involving_attack_hosts": 69,
-            "alert_precision_host_level": 0.2123,
+            "alert_precision_host_level": 0.2104,
             "other_hosts_named": 11,
             "first_alert_delay_sec": [
               589.9,
@@ -2268,7 +2348,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 164,
+                "alerts": 167,
                 "involving_attack_hosts": 0
               }
             }
@@ -2307,30 +2387,30 @@
               "delay_median_sec": 100.0
             },
             "rules_statistical": {
-              "tp": 458,
-              "fp": 998,
-              "tn": 1207,
-              "fn": 230,
-              "precision": 0.3146,
-              "recall": 0.6657,
-              "f1": 0.4273,
-              "false_positive_rate": 0.4526,
-              "accuracy": 0.5755,
+              "tp": 447,
+              "fp": 891,
+              "tn": 1314,
+              "fn": 241,
+              "precision": 0.3341,
+              "recall": 0.6497,
+              "f1": 0.4413,
+              "false_positive_rate": 0.4041,
+              "accuracy": 0.6087,
               "recall_by_class": {
-                "ATTACK": 0.6657
+                "ATTACK": 0.6497
               },
               "episodes": 2,
               "episodes_detected": 2,
               "episode_recall": 1.0,
-              "delay_median_sec": 0.0
+              "delay_median_sec": 2.5
             }
           },
           "host": {
             "attack_hosts": 2,
             "attack_hosts_detected": 1,
-            "alerts": 513,
+            "alerts": 514,
             "alerts_involving_attack_hosts": 34,
-            "alert_precision_host_level": 0.0663,
+            "alert_precision_host_level": 0.0661,
             "other_hosts_named": 52,
             "first_alert_delay_sec": [
               1448.1
@@ -2349,7 +2429,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 182,
+                "alerts": 183,
                 "involving_attack_hosts": 0
               }
             }
@@ -2389,14 +2469,14 @@
             },
             "rules_statistical": {
               "tp": 388,
-              "fp": 2701,
-              "tn": 2755,
+              "fp": 2570,
+              "tn": 2886,
               "fn": 3,
-              "precision": 0.1256,
+              "precision": 0.1312,
               "recall": 0.9923,
-              "f1": 0.223,
-              "false_positive_rate": 0.4951,
-              "accuracy": 0.5375,
+              "f1": 0.2318,
+              "false_positive_rate": 0.471,
+              "accuracy": 0.5599,
               "recall_by_class": {
                 "BRUTE_FORCE": 0.9923
               },
@@ -2409,9 +2489,9 @@
           "host": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 1163,
+            "alerts": 1162,
             "alerts_involving_attack_hosts": 159,
-            "alert_precision_host_level": 0.1367,
+            "alert_precision_host_level": 0.1368,
             "other_hosts_named": 66,
             "first_alert_delay_sec": [
               115.9,
@@ -2447,7 +2527,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 657,
+                "alerts": 656,
                 "involving_attack_hosts": 0
               }
             }
@@ -2488,18 +2568,18 @@
               "delay_median_sec": 55.0
             },
             "rules_statistical": {
-              "tp": 419,
-              "fp": 2194,
-              "tn": 3375,
-              "fn": 100,
-              "precision": 0.1604,
-              "recall": 0.8073,
-              "f1": 0.2676,
-              "false_positive_rate": 0.394,
-              "accuracy": 0.6232,
+              "tp": 410,
+              "fp": 2169,
+              "tn": 3400,
+              "fn": 109,
+              "precision": 0.159,
+              "recall": 0.79,
+              "f1": 0.2647,
+              "false_positive_rate": 0.3895,
+              "accuracy": 0.6258,
               "recall_by_class": {
                 "ATTACK": 0.9091,
-                "DDOS_PROTOCOL": 0.8028
+                "DDOS_PROTOCOL": 0.7847
               },
               "episodes": 5,
               "episodes_detected": 4,
@@ -2510,9 +2590,9 @@
           "host": {
             "attack_hosts": 3,
             "attack_hosts_detected": 3,
-            "alerts": 939,
+            "alerts": 965,
             "alerts_involving_attack_hosts": 170,
-            "alert_precision_host_level": 0.181,
+            "alert_precision_host_level": 0.1762,
             "other_hosts_named": 65,
             "first_alert_delay_sec": [
               1797.1,
@@ -2541,7 +2621,7 @@
                 "involving_attack_hosts": 22
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 420,
+                "alerts": 446,
                 "involving_attack_hosts": 0
               }
             }
@@ -2550,49 +2630,49 @@
       ],
       "cross_domain": {
         "trained_on": "windows_synthetic.csv",
-        "train_windows": 13757,
-        "pr_auc": 0.1423,
-        "roc_auc": 0.5628,
+        "train_windows": 14914,
+        "pr_auc": 0.14,
+        "roc_auc": 0.5498,
         "at_0.5": {
-          "precision": 0.1372,
-          "recall": 0.3089,
-          "f1": 0.19,
-          "false_positive_rate": 0.2195
+          "precision": 0.1057,
+          "recall": 0.9333,
+          "f1": 0.1899,
+          "false_positive_rate": 0.8929
         },
         "at_0.9": {
-          "precision": 0.3333,
-          "recall": 0.0596,
-          "f1": 0.1011,
-          "false_positive_rate": 0.0135
+          "precision": 0.1502,
+          "recall": 0.1899,
+          "f1": 0.1677,
+          "false_positive_rate": 0.1214
         }
       },
       "leave_one_file_out": {
         "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.9707,
-          "roc_auc": 0.9862,
+          "pr_auc": 0.9665,
+          "roc_auc": 0.9851,
           "at_0.5": {
-            "precision": 0.8507,
-            "recall": 0.891,
-            "f1": 0.8704,
+            "precision": 0.8514,
+            "recall": 0.8957,
+            "f1": 0.873,
             "false_positive_rate": 0.0364
           },
           "at_0.9": {
             "precision": 1.0,
-            "recall": 0.4455,
-            "f1": 0.6164,
+            "recall": 0.4692,
+            "f1": 0.6387,
             "false_positive_rate": 0.0
           }
         },
         "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.4865,
-          "roc_auc": 0.7817,
+          "pr_auc": 0.4738,
+          "roc_auc": 0.7711,
           "at_0.5": {
-            "precision": 0.8438,
-            "recall": 0.2523,
-            "f1": 0.3885,
-            "false_positive_rate": 0.0063
+            "precision": 0.8209,
+            "recall": 0.257,
+            "f1": 0.3914,
+            "false_positive_rate": 0.0076
           },
           "at_0.9": {
             "precision": 0.0,
@@ -2603,13 +2683,13 @@
         },
         "Friday-WorkingHours-Morning.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.3269,
-          "roc_auc": 0.5239,
+          "pr_auc": 0.3261,
+          "roc_auc": 0.5251,
           "at_0.5": {
-            "precision": 0.0667,
-            "recall": 0.0022,
-            "f1": 0.0043,
-            "false_positive_rate": 0.014
+            "precision": 0.1071,
+            "recall": 0.0034,
+            "f1": 0.0066,
+            "false_positive_rate": 0.0125
           },
           "at_0.9": {
             "precision": 0.0,
@@ -2626,7 +2706,7 @@
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "false_positive_rate": 0.0146
+            "false_positive_rate": 0.0139
           },
           "at_0.9": {
             "precision": 0.0,
@@ -2637,30 +2717,30 @@
         },
         "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.0453,
-          "roc_auc": 0.6927,
+          "pr_auc": 0.0459,
+          "roc_auc": 0.7045,
           "at_0.5": {
-            "precision": 0.0541,
-            "recall": 0.2286,
-            "f1": 0.0875,
-            "false_positive_rate": 0.0975
+            "precision": 0.0473,
+            "recall": 0.2,
+            "f1": 0.0765,
+            "false_positive_rate": 0.0982
           },
           "at_0.9": {
-            "precision": 0.0357,
-            "recall": 0.0143,
-            "f1": 0.0204,
-            "false_positive_rate": 0.0094
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positive_rate": 0.001
           }
         },
         "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.3318,
-          "roc_auc": 0.6656,
+          "pr_auc": 0.3302,
+          "roc_auc": 0.6653,
           "at_0.5": {
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "false_positive_rate": 0.0018
+            "false_positive_rate": 0.0014
           },
           "at_0.9": {
             "precision": 0.0,
@@ -2671,13 +2751,13 @@
         },
         "Tuesday-WorkingHours.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.5623,
-          "roc_auc": 0.8413,
+          "pr_auc": 0.5675,
+          "roc_auc": 0.8447,
           "at_0.5": {
-            "precision": 0.9583,
-            "recall": 0.2353,
-            "f1": 0.3778,
-            "false_positive_rate": 0.0007
+            "precision": 0.967,
+            "recall": 0.2251,
+            "f1": 0.3652,
+            "false_positive_rate": 0.0005
           },
           "at_0.9": {
             "precision": 0.0,
@@ -2688,12 +2768,12 @@
         },
         "Wednesday-workingHours.pcap_ISCX.csv": {
           "calibrated": false,
-          "pr_auc": 0.8526,
-          "roc_auc": 0.9572,
+          "pr_auc": 0.8519,
+          "roc_auc": 0.9577,
           "at_0.5": {
-            "precision": 0.9801,
-            "recall": 0.5684,
-            "f1": 0.7195,
+            "precision": 0.9803,
+            "recall": 0.5761,
+            "f1": 0.7257,
             "false_positive_rate": 0.0011
           },
           "at_0.9": {
@@ -2732,11 +2812,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -2762,14 +2842,14 @@
               },
               "rules_statistical": {
                 "tp": 55,
-                "fp": 33,
-                "tn": 873,
+                "fp": 32,
+                "tn": 874,
                 "fn": 156,
-                "precision": 0.625,
+                "precision": 0.6322,
                 "recall": 0.2607,
-                "f1": 0.3679,
-                "false_positive_rate": 0.0364,
-                "accuracy": 0.8308,
+                "f1": 0.3692,
+                "false_positive_rate": 0.0353,
+                "accuracy": 0.8317,
                 "recall_by_class": {
                   "DDOS_VOLUMETRIC": 0.2607
                 },
@@ -2782,9 +2862,9 @@
             "host": {
               "attack_hosts": 2,
               "attack_hosts_detected": 2,
-              "alerts": 24,
+              "alerts": 23,
               "alerts_involving_attack_hosts": 23,
-              "alert_precision_host_level": 0.9583,
+              "alert_precision_host_level": 1.0,
               "other_hosts_named": 0,
               "first_alert_delay_sec": [
                 59.8,
@@ -2802,10 +2882,6 @@
                 "RECONNAISSANCE": {
                   "alerts": 18,
                   "involving_attack_hosts": 18
-                },
-                "STATISTICAL_ANOMALY": {
-                  "alerts": 1,
-                  "involving_attack_hosts": 0
                 }
               }
             }
@@ -2835,11 +2911,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -2938,11 +3014,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -2968,14 +3044,14 @@
               },
               "rules_statistical": {
                 "tp": 38,
-                "fp": 44,
-                "tn": 1949,
+                "fp": 43,
+                "tn": 1950,
                 "fn": 854,
-                "precision": 0.4634,
+                "precision": 0.4691,
                 "recall": 0.0426,
-                "f1": 0.078,
-                "false_positive_rate": 0.0221,
-                "accuracy": 0.6887,
+                "f1": 0.0781,
+                "false_positive_rate": 0.0216,
+                "accuracy": 0.6891,
                 "recall_by_class": {
                   "C2_BEACONING": 0.0426
                 },
@@ -2988,9 +3064,9 @@
             "host": {
               "attack_hosts": 10,
               "attack_hosts_detected": 2,
-              "alerts": 30,
+              "alerts": 29,
               "alerts_involving_attack_hosts": 15,
-              "alert_precision_host_level": 0.5,
+              "alert_precision_host_level": 0.5172,
               "other_hosts_named": 5,
               "first_alert_delay_sec": [
                 169.2,
@@ -3002,10 +3078,6 @@
                   "involving_attack_hosts": 15
                 },
                 "PORT_SCAN": {
-                  "alerts": 1,
-                  "involving_attack_hosts": 0
-                },
-                "STATISTICAL_ANOMALY": {
                   "alerts": 1,
                   "involving_attack_hosts": 0
                 }
@@ -3037,11 +3109,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -3140,11 +3212,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -3236,11 +3308,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -3347,11 +3419,11 @@
               },
               "statistical.mad_threshold": {
                 "default": 3.5,
-                "learned": 2330.0
+                "learned": 2460.0
               },
               "anomaly.min_score": {
                 "default": 0.6,
-                "learned": 0.676
+                "learned": 0.674
               }
             },
             "window": {
@@ -3377,31 +3449,31 @@
                 "delay_median_sec": 47.5
               },
               "rules_statistical": {
-                "tp": 67,
+                "tp": 66,
                 "fp": 140,
                 "tn": 5429,
-                "fn": 452,
-                "precision": 0.3237,
-                "recall": 0.1291,
-                "f1": 0.1846,
+                "fn": 453,
+                "precision": 0.3204,
+                "recall": 0.1272,
+                "f1": 0.1821,
                 "false_positive_rate": 0.0251,
-                "accuracy": 0.9028,
+                "accuracy": 0.9026,
                 "recall_by_class": {
                   "ATTACK": 0.0,
-                  "DDOS_PROTOCOL": 0.1348
+                  "DDOS_PROTOCOL": 0.1328
                 },
                 "episodes": 5,
                 "episodes_detected": 2,
                 "episode_recall": 0.4,
-                "delay_median_sec": 45.0
+                "delay_median_sec": 47.5
               }
             },
             "host": {
               "attack_hosts": 3,
               "attack_hosts_detected": 3,
-              "alerts": 111,
+              "alerts": 110,
               "alerts_involving_attack_hosts": 87,
-              "alert_precision_host_level": 0.7838,
+              "alert_precision_host_level": 0.7909,
               "other_hosts_named": 15,
               "first_alert_delay_sec": [
                 1852.1,
@@ -3426,7 +3498,7 @@
                   "involving_attack_hosts": 6
                 },
                 "STATISTICAL_ANOMALY": {
-                  "alerts": 12,
+                  "alerts": 11,
                   "involving_attack_hosts": 0
                 }
               }
@@ -3442,9 +3514,9 @@
           "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 155,
+            "alerts": 149,
             "alerts_involving_attack_hosts": 40,
-            "alert_precision_host_level": 0.2581,
+            "alert_precision_host_level": 0.2685,
             "other_hosts_named": 8,
             "first_alert_delay_sec": [
               59.8,
@@ -3468,7 +3540,7 @@
                 "involving_attack_hosts": 18
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 91,
+                "alerts": 85,
                 "involving_attack_hosts": 0
               }
             }
@@ -3476,9 +3548,9 @@
           "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 173,
+            "alerts": 162,
             "alerts_involving_attack_hosts": 48,
-            "alert_precision_host_level": 0.2775,
+            "alert_precision_host_level": 0.2963,
             "other_hosts_named": 14,
             "first_alert_delay_sec": [
               2471.1,
@@ -3510,7 +3582,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 86,
+                "alerts": 75,
                 "involving_attack_hosts": 0
               }
             }
@@ -3518,9 +3590,9 @@
           "Friday-WorkingHours-Morning.pcap_ISCX.csv": {
             "attack_hosts": 10,
             "attack_hosts_detected": 7,
-            "alerts": 469,
+            "alerts": 481,
             "alerts_involving_attack_hosts": 162,
-            "alert_precision_host_level": 0.3454,
+            "alert_precision_host_level": 0.3368,
             "other_hosts_named": 23,
             "first_alert_delay_sec": [
               169.2,
@@ -3549,7 +3621,7 @@
                 "involving_attack_hosts": 2
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 109,
+                "alerts": 121,
                 "involving_attack_hosts": 0
               }
             }
@@ -3557,7 +3629,7 @@
           "Monday-WorkingHours.pcap_ISCX.csv": {
             "attack_hosts": 0,
             "attack_hosts_detected": 0,
-            "alerts": 1093,
+            "alerts": 1141,
             "alerts_involving_attack_hosts": 0,
             "alert_precision_host_level": 0.0,
             "other_hosts_named": 139,
@@ -3584,7 +3656,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 300,
+                "alerts": 348,
                 "involving_attack_hosts": 0
               }
             }
@@ -3592,9 +3664,9 @@
           "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 325,
+            "alerts": 328,
             "alerts_involving_attack_hosts": 69,
-            "alert_precision_host_level": 0.2123,
+            "alert_precision_host_level": 0.2104,
             "other_hosts_named": 11,
             "first_alert_delay_sec": [
               589.9,
@@ -3626,7 +3698,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 164,
+                "alerts": 167,
                 "involving_attack_hosts": 0
               }
             }
@@ -3634,9 +3706,9 @@
           "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv": {
             "attack_hosts": 2,
             "attack_hosts_detected": 1,
-            "alerts": 513,
+            "alerts": 514,
             "alerts_involving_attack_hosts": 34,
-            "alert_precision_host_level": 0.0663,
+            "alert_precision_host_level": 0.0661,
             "other_hosts_named": 52,
             "first_alert_delay_sec": [
               1448.1
@@ -3655,7 +3727,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 182,
+                "alerts": 183,
                 "involving_attack_hosts": 0
               }
             }
@@ -3663,9 +3735,9 @@
           "Tuesday-WorkingHours.pcap_ISCX.csv": {
             "attack_hosts": 2,
             "attack_hosts_detected": 2,
-            "alerts": 1163,
+            "alerts": 1162,
             "alerts_involving_attack_hosts": 159,
-            "alert_precision_host_level": 0.1367,
+            "alert_precision_host_level": 0.1368,
             "other_hosts_named": 66,
             "first_alert_delay_sec": [
               115.9,
@@ -3701,7 +3773,7 @@
                 "involving_attack_hosts": 0
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 657,
+                "alerts": 656,
                 "involving_attack_hosts": 0
               }
             }
@@ -3709,9 +3781,9 @@
           "Wednesday-workingHours.pcap_ISCX.csv": {
             "attack_hosts": 3,
             "attack_hosts_detected": 3,
-            "alerts": 939,
+            "alerts": 965,
             "alerts_involving_attack_hosts": 170,
-            "alert_precision_host_level": 0.181,
+            "alert_precision_host_level": 0.1762,
             "other_hosts_named": 65,
             "first_alert_delay_sec": [
               1797.1,
@@ -3740,7 +3812,7 @@
                 "involving_attack_hosts": 22
               },
               "STATISTICAL_ANOMALY": {
-                "alerts": 420,
+                "alerts": 446,
                 "involving_attack_hosts": 0
               }
             }
@@ -3775,11 +3847,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -3805,14 +3877,14 @@
                 },
                 "rules_statistical": {
                   "tp": 55,
-                  "fp": 33,
-                  "tn": 873,
+                  "fp": 32,
+                  "tn": 874,
                   "fn": 156,
-                  "precision": 0.625,
+                  "precision": 0.6322,
                   "recall": 0.2607,
-                  "f1": 0.3679,
-                  "false_positive_rate": 0.0364,
-                  "accuracy": 0.8308,
+                  "f1": 0.3692,
+                  "false_positive_rate": 0.0353,
+                  "accuracy": 0.8317,
                   "recall_by_class": {
                     "DDOS_VOLUMETRIC": 0.2607
                   },
@@ -3825,9 +3897,9 @@
               "host": {
                 "attack_hosts": 2,
                 "attack_hosts_detected": 2,
-                "alerts": 24,
+                "alerts": 23,
                 "alerts_involving_attack_hosts": 23,
-                "alert_precision_host_level": 0.9583,
+                "alert_precision_host_level": 1.0,
                 "other_hosts_named": 0,
                 "first_alert_delay_sec": [
                   59.8,
@@ -3845,10 +3917,6 @@
                   "RECONNAISSANCE": {
                     "alerts": 18,
                     "involving_attack_hosts": 18
-                  },
-                  "STATISTICAL_ANOMALY": {
-                    "alerts": 1,
-                    "involving_attack_hosts": 0
                   }
                 }
               }
@@ -3878,11 +3946,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -3981,11 +4049,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -4011,14 +4079,14 @@
                 },
                 "rules_statistical": {
                   "tp": 38,
-                  "fp": 44,
-                  "tn": 1949,
+                  "fp": 43,
+                  "tn": 1950,
                   "fn": 854,
-                  "precision": 0.4634,
+                  "precision": 0.4691,
                   "recall": 0.0426,
-                  "f1": 0.078,
-                  "false_positive_rate": 0.0221,
-                  "accuracy": 0.6887,
+                  "f1": 0.0781,
+                  "false_positive_rate": 0.0216,
+                  "accuracy": 0.6891,
                   "recall_by_class": {
                     "C2_BEACONING": 0.0426
                   },
@@ -4031,9 +4099,9 @@
               "host": {
                 "attack_hosts": 10,
                 "attack_hosts_detected": 2,
-                "alerts": 30,
+                "alerts": 29,
                 "alerts_involving_attack_hosts": 15,
-                "alert_precision_host_level": 0.5,
+                "alert_precision_host_level": 0.5172,
                 "other_hosts_named": 5,
                 "first_alert_delay_sec": [
                   169.2,
@@ -4045,10 +4113,6 @@
                     "involving_attack_hosts": 15
                   },
                   "PORT_SCAN": {
-                    "alerts": 1,
-                    "involving_attack_hosts": 0
-                  },
-                  "STATISTICAL_ANOMALY": {
                     "alerts": 1,
                     "involving_attack_hosts": 0
                   }
@@ -4080,11 +4144,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -4183,11 +4247,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -4279,11 +4343,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -4390,11 +4454,11 @@
                 },
                 "statistical.mad_threshold": {
                   "default": 3.5,
-                  "learned": 2330.0
+                  "learned": 2460.0
                 },
                 "anomaly.min_score": {
                   "default": 0.6,
-                  "learned": 0.676
+                  "learned": 0.674
                 }
               },
               "window": {
@@ -4420,31 +4484,31 @@
                   "delay_median_sec": 47.5
                 },
                 "rules_statistical": {
-                  "tp": 67,
+                  "tp": 66,
                   "fp": 140,
                   "tn": 5429,
-                  "fn": 452,
-                  "precision": 0.3237,
-                  "recall": 0.1291,
-                  "f1": 0.1846,
+                  "fn": 453,
+                  "precision": 0.3204,
+                  "recall": 0.1272,
+                  "f1": 0.1821,
                   "false_positive_rate": 0.0251,
-                  "accuracy": 0.9028,
+                  "accuracy": 0.9026,
                   "recall_by_class": {
                     "ATTACK": 0.0,
-                    "DDOS_PROTOCOL": 0.1348
+                    "DDOS_PROTOCOL": 0.1328
                   },
                   "episodes": 5,
                   "episodes_detected": 2,
                   "episode_recall": 0.4,
-                  "delay_median_sec": 45.0
+                  "delay_median_sec": 47.5
                 }
               },
               "host": {
                 "attack_hosts": 3,
                 "attack_hosts_detected": 3,
-                "alerts": 111,
+                "alerts": 110,
                 "alerts_involving_attack_hosts": 87,
-                "alert_precision_host_level": 0.7838,
+                "alert_precision_host_level": 0.7909,
                 "other_hosts_named": 15,
                 "first_alert_delay_sec": [
                   1852.1,
@@ -4469,7 +4533,7 @@
                     "involving_attack_hosts": 6
                   },
                   "STATISTICAL_ANOMALY": {
-                    "alerts": 12,
+                    "alerts": 11,
                     "involving_attack_hosts": 0
                   }
                 }

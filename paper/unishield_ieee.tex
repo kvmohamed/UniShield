@@ -33,7 +33,7 @@ email}
 \maketitle
 
 \begin{abstract}
-Networks that protect critical infrastructure are often connected to the outside only through a one-way link (a data diode). A monitor on the receiving side can observe copies of traffic but must never send anything back, so it cannot probe, block or decrypt. We present UniShield, a metadata-only intrusion detector built for this setting. It processes flow and packet metadata in event-time sliding windows with rule detectors for floods, scans, command-and-control beaconing, exfiltration, DGA and DNS tunnelling, login brute force, spam and suspicious encrypted sessions, followed by robust statistics, an Isolation Forest and an optional calibrated window classifier. Its passivity is verified rather than asserted: a static scan of every module and a runtime socket tripwire show that only one analyst-side delivery module can open connections, and never toward the monitored network. We evaluate UniShield on its own labelled scenarios and on two public datasets, CTU-13 (1.24\,M flows) and CIC-IDS2017 (2.83\,M flows). With default thresholds it flags 8 of 15 and 19 of 23 attack hosts, but at most 35\,\% of its alerts name an attack host (at most 5\,\% on the university network). Thresholds learned from an attack-free day raise this host-level precision to 76--97\,\% on five of seven CIC-IDS2017 attack days while keeping almost every host, whereas learning from unverified background traffic loses most detections. A classifier trained on synthetic traffic does not transfer to real traffic (ROC-AUC 0.53--0.56). We report these results, including the negative ones, with the data corrections they required.
+Networks that protect critical infrastructure are often connected to the outside only through a one-way link (a data diode). A monitor on the receiving side can observe copies of traffic but must never send anything back, so it cannot probe, block or decrypt. We present UniShield, a metadata-only intrusion detector built for this setting. It processes flow and packet metadata in event-time sliding windows with rule detectors for floods, scans, command-and-control beaconing, exfiltration, DGA and DNS tunnelling, login brute force, spam and suspicious encrypted sessions, followed by robust statistics, an Isolation Forest and an optional calibrated window classifier. Its passivity is verified rather than asserted: a static scan of every module and a runtime socket tripwire show that only one analyst-side delivery module can open connections, and never toward the monitored network. We evaluate UniShield on its own labelled scenarios and on two public datasets, CTU-13 (1.24\,M flows) and CIC-IDS2017 (2.83\,M flows). With default thresholds it flags 8 of 15 and 19 of 23 attack hosts, but at most 34\,\% of its alerts name an attack host (at most 5\,\% on the university network). Thresholds learned from an attack-free day raise this host-level precision to 76--100\,\% on five of seven CIC-IDS2017 attack days while keeping almost every host, whereas learning from unverified background traffic loses most detections. A classifier trained on synthetic traffic does not transfer to real traffic (ROC-AUC 0.53--0.55). We report these results, including the negative ones, with the data corrections they required.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -125,7 +125,7 @@ Hybrid (rules OR RF) & 0.985 & 0.872 & 0.925 & 56/56 \\
 \end{table}
 
 \subsection{Public traffic with default thresholds}
-Tables~\ref{tab:cicids} and~\ref{tab:ctu} report host-level results. With default thresholds UniShield names 19 of 23 attack hosts on CIC-IDS2017 and 8 of 15 infected hosts on CTU-13, typically within minutes, but most alerts are false: host-level precision is 0.07--0.35 on the lab network and at most 0.05 on the university network, and the attack-free Monday alone produces 1\,093 alerts. Inspection attributes most false alerts to beaconing, exfiltration and scan rules firing on regular polling, peer-to-peer traffic and large uploads. Misses have identifiable causes: web attacks are not visible in flow metadata; CTU-13's Sogou bot made 63 flows in 21 minutes; and scenario~11's ICMP flood reaches about 60 packets/s at the capture point, far below the volumetric threshold.
+Tables~\ref{tab:cicids} and~\ref{tab:ctu} report host-level results. With default thresholds UniShield names 19 of 23 attack hosts on CIC-IDS2017 and 8 of 15 infected hosts on CTU-13, typically within minutes, but most alerts are false: host-level precision is 0.07--0.34 on the lab network and at most 0.05 on the university network, and the attack-free Monday alone produces 1\,141 alerts. Inspection attributes most false alerts to beaconing, exfiltration and scan rules firing on regular polling, peer-to-peer traffic and large uploads. Misses have identifiable causes: web attacks are not visible in flow metadata; CTU-13's Sogou bot made 63 flows in 21 minutes; and scenario~11's ICMP flood reaches about 60 packets/s at the capture point, far below the volumetric threshold.
 
 % source: reports/public_dataset_evaluation.md (CIC-IDS2017; default vs. thresholds learned from Monday)
 \begin{table}[t]
@@ -135,13 +135,13 @@ Tables~\ref{tab:cicids} and~\ref{tab:ctu} report host-level results. With defaul
 \toprule
 Day (attacks) & Hosts & Alerts & Host-level prec. \\
 \midrule
-Tue (FTP/SSH brute force) & 2/2 $\to$ 2/2 & 1163 $\to$ 115 & 0.14 $\to$ 0.83 \\
-Wed (DoS) & 3/3 $\to$ 3/3 & 939 $\to$ 111 & 0.18 $\to$ 0.78 \\
-Thu (web attacks) & 1/2 $\to$ 0/2 & 513 $\to$ 13 & 0.07 $\to$ 0.00 \\
-Thu (infiltration) & 2/2 $\to$ 2/2 & 325 $\to$ 84 & 0.21 $\to$ 0.76 \\
-Fri (botnet) & 7/10 $\to$ 2/10 & 469 $\to$ 30 & 0.35 $\to$ 0.50 \\
-Fri (port scan) & 2/2 $\to$ 2/2 & 173 $\to$ 35 & 0.28 $\to$ 0.97 \\
-Fri (DDoS) & 2/2 $\to$ 2/2 & 155 $\to$ 24 & 0.26 $\to$ 0.96 \\
+Tue (FTP/SSH brute force) & 2/2 $\to$ 2/2 & 1162 $\to$ 115 & 0.14 $\to$ 0.84 \\
+Wed (DoS) & 3/3 $\to$ 3/3 & 965 $\to$ 110 & 0.18 $\to$ 0.79 \\
+Thu (web attacks) & 1/2 $\to$ 0/2 & 514 $\to$ 13 & 0.07 $\to$ 0.00 \\
+Thu (infiltration) & 2/2 $\to$ 2/2 & 328 $\to$ 84 & 0.21 $\to$ 0.76 \\
+Fri (botnet) & 7/10 $\to$ 2/10 & 481 $\to$ 29 & 0.34 $\to$ 0.52 \\
+Fri (port scan) & 2/2 $\to$ 2/2 & 162 $\to$ 35 & 0.30 $\to$ 0.97 \\
+Fri (DDoS) & 2/2 $\to$ 2/2 & 149 $\to$ 23 & 0.27 $\to$ 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -154,23 +154,23 @@ Fri (DDoS) & 2/2 $\to$ 2/2 & 155 $\to$ 24 & 0.26 $\to$ 0.96 \\
 \toprule
 Scenario (botnet) & Hosts & Alerts & First alert (default) \\
 \midrule
-5 (Virut) & 1/1 $\to$ 0/1 & 46 $\to$ 28 & 719\,s \\
-6 (Menti, spam) & 1/1 $\to$ 1/1 & 567 $\to$ 199 & 491\,s \\
-7 (Sogou) & 0/1 $\to$ 0/1 & 85 $\to$ 23 & -- \\
-11 (Rbot) & 3/3 $\to$ 0/3 & 61 $\to$ 18 & 38--81\,s \\
-12 (NSIS.ay) & 3/9 $\to$ 0/9 & 313 $\to$ 139 & 119--180\,s \\
+5 (Virut) & 1/1 $\to$ 0/1 & 55 $\to$ 28 & 719\,s \\
+6 (Menti, spam) & 1/1 $\to$ 1/1 & 586 $\to$ 199 & 491\,s \\
+7 (Sogou) & 0/1 $\to$ 0/1 & 89 $\to$ 23 & -- \\
+11 (Rbot) & 3/3 $\to$ 0/3 & 64 $\to$ 18 & 38--81\,s \\
+12 (NSIS.ay) & 3/9 $\to$ 0/9 & 339 $\to$ 139 & 119--180\,s \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Site tuning needs a clean baseline}
-Thresholds learned from CIC-IDS2017's attack-free Monday cut alerts by a factor of 5 to 40 and raise host-level precision to 0.76--0.97 on five of seven attack days while keeping almost every attack host (Table~\ref{tab:cicids}). The learned overlay mainly raised scan fan-out thresholds (e.g.\ 20$\to$47 hosts), tightened the beacon regularity bound (coefficient of variation 0.30$\to$0.05) and effectively disabled the robust-$z$ detector; the cost is the botnet and web-attack days. On CTU-13 the same procedure learns from ``background'' traffic that is unverified and contains scanning and heavy peer-to-peer use; thresholds rise so far that 7 of 8 detected hosts are lost (Table~\ref{tab:ctu}). Learning is only as good as the cleanliness of its period. Adding an asset inventory of the servers an operator would know (CIC-IDS2017's published DNS server and two servers, CTU-13's resolver) changed no result, because those roles act only on DNS-based alerts and these flows carry no DNS names.
+Thresholds learned from CIC-IDS2017's attack-free Monday cut alerts by a factor of 4 to 40 and raise host-level precision to 0.76--1.00 on five of seven attack days while keeping almost every attack host (Table~\ref{tab:cicids}). The learned overlay mainly raised scan fan-out thresholds (e.g.\ 20$\to$50 hosts), tightened the beacon regularity bound (coefficient of variation 0.30$\to$0.05) and effectively disabled the robust-$z$ detector; the cost is the botnet and web-attack days. On CTU-13 the same procedure learns from ``background'' traffic that is unverified and contains scanning and heavy peer-to-peer use; thresholds rise so far that 7 of 8 detected hosts are lost (Table~\ref{tab:ctu}). Learning is only as good as the cleanliness of its period. Adding an asset inventory of the servers an operator would know (CIC-IDS2017's published DNS server and two servers, CTU-13's resolver) changed no result, because those roles act only on DNS-based alerts and these flows carry no DNS names.
 
 \subsection{Rules added after the first evaluation}
 The first evaluation showed that a spam bot (CTU-13 scenario~6, 4\,398 failed SMTP attempts) and FTP/SSH password guessing (CIC-IDS2017 Tuesday) were missed. We added brute-force and spam rules with thresholds derived from tool and client behaviour and re-ran everything. Of the 47 new alerts, 45 name an attack host: Tuesday's brute-force host is now found (first alert after 116\,s), the spam bot is reported after 491\,s instead of 6\,266\,s, nothing fired on Monday, and two brute-force alerts name CTU-13 background hosts. We present this as a before/after result on the same data rather than as an independent test.
 
 \subsection{Learned models do not transfer}
-The random forest trained on synthetic windows scores ROC-AUC 0.53 on CTU-13 windows and 0.56 on CIC-IDS2017 windows, essentially chance. Trained on the other files of the same dataset and tested on each held-out file, it reaches 0.33--0.72 (CTU-13) and 0.53--0.84 (CIC-IDS2017); at the calibrated 0.9 threshold it flags at most about 10\,\% of the held-out attack windows. Calibrated supervised models are therefore not enabled by default.
+The random forest trained on synthetic windows scores ROC-AUC 0.53 on CTU-13 windows and 0.55 on CIC-IDS2017 windows, essentially chance. Trained on the other files of the same dataset and tested on each held-out file, it reaches 0.33--0.72 (CTU-13) and 0.53--0.99 (CIC-IDS2017); at the calibrated 0.9 threshold it flags at most about 10\,\% of the held-out attack windows, except on the DDoS day (47\,\%), whose flood resembles the DoS day it was trained on. Calibrated supervised models are therefore not enabled by default.
 
 \subsection{Performance and latency}
 % source: reports/benchmark.md and reports/realtime_verdict.md (re-measured on the final code, 2026-10-31)

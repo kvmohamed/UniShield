@@ -123,5 +123,5 @@ has not seen, which is what matters for novel threats.
 ## Limitations
 
 - The data is produced by UniShield's own seeded generator. Train and test come from the same generator, so supervised scores are optimistic; the leave-one-attack-out table is a better guide to behaviour on unfamiliar attacks.
-- On real traffic the synthetic-trained models score about chance (ROC-AUC 0.53 on CTU-13, 0.56 on CIC-IDS2017; `reports/public_dataset_evaluation.md`).
+- On real traffic the synthetic-trained models score about chance (ROC-AUC 0.53 on CTU-13, 0.55 on CIC-IDS2017; `reports/public_dataset_evaluation.md`).
 - Probabilities are calibrated on the calibration split of the same distribution and may be miscalibrated on other networks.

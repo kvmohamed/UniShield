@@ -136,8 +136,8 @@ labelled public captures and scores:
   — default and tuned runs with `configs/evaluation/<dataset>_assets.yaml`.
 
 Results: default rules flag 18/23 CIC-IDS2017 and 8/15 CTU-13 attack hosts at
-host-level precision 0.07–0.35 and 0.01–0.05. Tuning on CIC-IDS2017's Monday
-raises precision to 0.72–0.97 on five of seven days with almost all hosts
+host-level precision 0.07–0.34 and at most 0.05. Tuning on CIC-IDS2017's Monday
+raises precision to 0.76–1.00 on five of seven days with almost all hosts
 kept (botnet and web-attack days lost); tuning on CTU-13 background traffic
 loses 7 of 8 detected hosts. The report lists the misses' causes and the
 learned thresholds.
