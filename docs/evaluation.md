@@ -57,13 +57,14 @@ scan, beaconing, exfiltration, DNS, TLS), and **leave-one-attack-out**:
 trained and calibrated without one attack class, how much of that class it
 still flags.
 
-**Headline results** (`reports/model_evaluation.md`): window F1 rules 0.594,
-rules + statistics 0.662, random forest 0.813, XGBoost 0.859, hybrid 0.821;
-every approach except the Isolation Forest detected all 48 test episodes,
+**Headline results** (`reports/model_evaluation.md`, 13 scenarios × 20
+seeds): window F1 rules 0.720, rules + statistics 0.751, random forest 0.922,
+XGBoost 0.914, hybrid 0.925; every approach except the Isolation Forest
+detected all 56 test episodes,
 with a median delay of 0 s (beaconing needs up to ~9 minutes of check-ins
 before the rules fire). Rules had no false positives on test windows. The
 leave-one-attack-out table shows the supervised model does not recognise
-unseen classes except scans and SYN floods.
+unseen classes except scans, SYN floods and spam sending.
 
 **How to read it.** Window recall penalises evidence-accumulating detectors
 (a beacon window holds one small check-in), so episode recall and delay

@@ -43,18 +43,18 @@ log1p-scaled. No payload, no IP addresses as features.
 
 Isotonic regression fitted on the calibration split (never the training
 split), stored as JSON interpolation points. Test-split Brier score / ECE
-before → after: random forest 0.027 / 0.027 → 0.025 / 0.010; XGBoost 0.021 /
-0.015 → 0.019 / 0.009 (`reports/model_evaluation.md`).
+before → after: random forest 0.024 / 0.033 → 0.021 / 0.005; XGBoost 0.016 /
+0.017 → 0.015 / 0.005 (`reports/model_evaluation.md`).
 
 ## Performance (held-out runs of the same generator)
 
 | Model | Precision | Recall | F1 | PR-AUC | Episodes detected |
 |---|---|---|---|---|---|
-| random forest | 1.000 | 0.684 | 0.813 | 0.961 | 48/48 |
-| XGBoost | 0.998 | 0.753 | 0.859 | 0.975 | 48/48 |
-| Isolation Forest (calibrated) | 0.000 | 0.000 | 0.000 | 0.421 | 0/48 |
-| rules only (reference) | 1.000 | 0.423 | 0.594 | 0.524 | 48/48 |
-| hybrid (rules OR random forest) | 1.000 | 0.697 | 0.821 | 0.962 | 48/48 |
+| random forest | 0.985 | 0.867 | 0.922 | 0.980 | 56/56 |
+| XGBoost | 0.997 | 0.843 | 0.914 | 0.990 | 56/56 |
+| Isolation Forest (calibrated) | 0.000 | 0.000 | 0.000 | 0.585 | 0/56 |
+| rules only (reference) | 1.000 | 0.563 | 0.720 | 0.664 | 56/56 |
+| hybrid (rules OR random forest) | 0.985 | 0.872 | 0.925 | 0.981 | 56/56 |
 
 Window recall is limited mainly by beaconing windows, which contain a single
 small check-in flow each.

@@ -235,12 +235,12 @@ exporters has not been measured.
 
 | Approach | Precision | Recall | F1 | Episodes detected |
 |---|---|---|---|---|
-| rules | 1.000 | 0.423 | 0.594 | 48/48 |
-| rules + statistics (default) | 1.000 | 0.495 | 0.662 | 48/48 |
-| random forest (calibrated, ≥ 0.9) | 1.000 | 0.684 | 0.813 | 48/48 |
-| XGBoost | 0.998 | 0.753 | 0.859 | 48/48 |
-| Isolation Forest | 0.000 | 0.000 | 0.000 | 0/48 |
-| hybrid | 1.000 | 0.697 | 0.821 | 48/48 |
+| rules | 1.000 | 0.563 | 0.720 | 56/56 |
+| rules + statistics (default) | 1.000 | 0.601 | 0.751 | 56/56 |
+| random forest (calibrated, ≥ 0.9) | 0.985 | 0.867 | 0.922 | 56/56 |
+| XGBoost | 0.997 | 0.843 | 0.914 | 56/56 |
+| Isolation Forest | 0.000 | 0.000 | 0.000 | 0/56 |
+| hybrid | 0.985 | 0.872 | 0.925 | 56/56 |
 
 These use synthetic data from UniShield's own generator, so the supervised
 scores are optimistic: trained without a class, the random forest misses

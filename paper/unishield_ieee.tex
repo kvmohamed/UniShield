@@ -104,9 +104,9 @@ Encrypted session & outdated TLS, JA3 blocklist, long low-rate sessions & T1573 
 
 \section{Results}\label{sec:results}
 \subsection{Synthetic scenarios and models}
-Every scenario raises its expected classes and the hard benign scenario raises none (five seeds each). Table~\ref{tab:synthetic} compares detection approaches on held-out runs. Window recall is limited by beaconing and exfiltration, whose evidence builds over several windows; every approach except the Isolation Forest reports all 48 test episodes. An ablation exposed a spurious feature in an early version of the generator: only attack flows carried TLS metadata, so removing the TLS feature group dropped random-forest F1 from 1.00 to 0.82; after fixing the generator, the supervised scores fell to the values shown. Trained without a class, the random forest flags none of that class's test windows for beaconing, exfiltration, DGA, tunnelling, encrypted-session anomalies and UDP floods, which motivates keeping rules as the primary detectors.
+Every scenario raises its expected classes and the hard benign scenario raises none (five seeds each). Table~\ref{tab:synthetic} compares detection approaches on held-out runs. Window recall is limited by beaconing and exfiltration, whose evidence builds over several windows; every approach except the Isolation Forest reports all 56 test episodes. An ablation exposed a spurious feature in an early version of the generator: only attack flows carried TLS metadata, so removing the TLS feature group dropped random-forest F1 from 1.00 to 0.82; after fixing the generator, the supervised scores fell to the values shown. Trained without a class, the random forest flags none of that class's test windows for beaconing, exfiltration, DGA, tunnelling, encrypted-session anomalies, UDP floods and brute force, which motivates keeping rules as the primary detectors.
 
-% source: reports/model_evaluation.md (11 scenarios x 20 seeds; generated before the brute-force and spam scenarios were added)
+% source: reports/model_evaluation.md (13 scenarios x 20 seeds, regenerated 2026-11-02)
 \begin{table}[t]
 \caption{Synthetic held-out windows (rules vs.\ models)}\label{tab:synthetic}
 \centering\footnotesize
@@ -114,12 +114,12 @@ Every scenario raises its expected classes and the hard benign scenario raises n
 \toprule
 Approach & Precision & Recall & F1 & Episodes \\
 \midrule
-Rules & 1.000 & 0.423 & 0.594 & 48/48 \\
-Rules + statistics (default) & 1.000 & 0.495 & 0.662 & 48/48 \\
-Random forest ($P\geq0.9$) & 1.000 & 0.684 & 0.813 & 48/48 \\
-XGBoost ($P\geq0.9$) & 0.998 & 0.753 & 0.859 & 48/48 \\
-Isolation Forest & 0.000 & 0.000 & 0.000 & 0/48 \\
-Hybrid (rules OR RF) & 1.000 & 0.697 & 0.821 & 48/48 \\
+Rules & 1.000 & 0.563 & 0.720 & 56/56 \\
+Rules + statistics (default) & 1.000 & 0.601 & 0.751 & 56/56 \\
+Random forest ($P\geq0.9$) & 0.985 & 0.867 & 0.922 & 56/56 \\
+XGBoost ($P\geq0.9$) & 0.997 & 0.843 & 0.914 & 56/56 \\
+Isolation Forest & 0.000 & 0.000 & 0.000 & 0/56 \\
+Hybrid (rules OR RF) & 0.985 & 0.872 & 0.925 & 56/56 \\
 \bottomrule
 \end{tabular}
 \end{table}
