@@ -45,15 +45,30 @@ The public CTU-13/CICIDS2017 rerun is in its public subdirectory; it does not pr
 deployment accuracy or physical one-way isolation. Synthetic scores must not be
 presented as performance on real traffic.
 
+## Linux and CI evidence, 10 December 2026
+
+On the user's Kali Linux VirtualBox VM, Docker Engine 28.5.2 and Compose 2.40.3
+built and started commit `7ed35de`. The container reported healthy with connected
+SQLite and account authentication. The administrator replayed the tracked synthetic
+`data/samples/attack_portscan.pcap`; the dashboard showed a CRITICAL `PORT_SCAN`
+alert (`US-01930E11`) with 200 attempted destination ports and related flow
+evidence. After `docker compose restart api` and a healthy wait, the same alert ID
+and details remained visible. This proves the first replay and persistence milestone
+on that VM; it does not prove physical mirror capture or production traffic accuracy.
+
+[GitHub Actions run 48381605262](https://github.com/kvmohamed/UniShield/actions/runs/48381605262)
+passed all six jobs on `7ed35de`: Linux and Windows tests, authenticated Compose
+smoke with restart persistence, PostgreSQL checks, dependency audit/SBOM, and
+systemd/nginx checks. The Linux job also passed the isolated-veth capture test and
+strict passive verification. CI ran on GitHub's runner, not the Kali VM.
+
 ## Release gates still open
 
-1. Execute the Compose build/start/auth/replay/restart smoke job on Linux. This
-   Windows environment does not have Docker Engine/Desktop available.
-2. Execute the isolated-veth raw capture test on Linux with CAP_NET_RAW, then a
-   real mirror/TAP test on the intended deployment host. Unit tests are not NIC proof.
-3. Run the configured CI workflows and inspect results; files alone are not CI success.
-4. Exercise backup/restore and an extended sustained run on deployment hardware.
-5. Verify operating thresholds and loss counters using authorized site traffic.
+1. Exercise the capture Compose override on the Kali VM and then a real mirror/TAP
+   on the intended host. The isolated-veth integration test passed in Linux CI,
+   but the Kali capture deployment and physical NIC remain untested.
+2. Exercise backup/restore and an extended sustained run on deployment hardware.
+3. Verify operating thresholds and loss counters using authorized site traffic.
    Investigate the synthetic site-profile host-scan alerts without injected attacks,
    and record false positives before selecting deployment thresholds.
 

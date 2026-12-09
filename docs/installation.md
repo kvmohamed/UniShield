@@ -76,9 +76,13 @@ Sign in and select **Start interface capture**. The ordinary Stop button stops
 it. Addressed interfaces are rejected; locally outgoing frames are ignored.
 Idle ticks release sessions and close windows when input is quiet.
 
-The override uses host networking and CAP_NET_RAW, not privileged mode or
-NET_ADMIN. It runs as UID 0 with other capabilities dropped, a read-only root
-filesystem and no-new-privileges. This is a deliberate privileged reception mode;
+The override uses host networking, CAP_NET_RAW and CAP_DAC_OVERRIDE, not
+privileged mode or NET_ADMIN. DAC_OVERRIDE lets the capture process reopen
+files in existing volumes owned by the normal application user. It runs as
+UID 0 with the normal application's group and group-writable new files so a
+later switch back to the standard deployment can use the same volumes. Other
+capabilities remain dropped; the root filesystem stays read-only and
+no-new-privileges remains set. This is a deliberate privileged reception mode;
 the standard replay deployment remains non-root. The API stays on host loopback.
 Prefer a dedicated sensor host rather than a production application server.
 

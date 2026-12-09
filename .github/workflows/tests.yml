@@ -26,12 +26,26 @@ jobs:
           docker compose up -d --wait --wait-timeout 60
           python3 scripts/smoke_deployment.py
           docker compose exec -T api python -c "from unishield.storage import AlertRepository; from unishield.config import get_config; assert AlertRepository.from_url(get_config().database.url).count() >= 2"
+      - name: Switch existing volumes into receive-only capture mode
+        run: |
+          sudo ip link add us-test0 type veth peer name us-peer0
+          sudo sysctl -w net.ipv6.conf.us-test0.disable_ipv6=1
+          sudo sysctl -w net.ipv6.conf.us-peer0.disable_ipv6=1
+          sudo ip link set us-test0 up
+          sudo ip link set us-peer0 up
+          UNISHIELD_CAPTURE_INTERFACE=us-test0 docker compose -f docker-compose.yml -f compose.capture.yml config --quiet
+          UNISHIELD_CAPTURE_INTERFACE=us-test0 docker compose -f docker-compose.yml -f compose.capture.yml up -d --wait --wait-timeout 90
+          UNISHIELD_CAPTURE_INTERFACE=us-test0 docker compose -f docker-compose.yml -f compose.capture.yml exec -T api python -c "from unishield.ingest.capture import InterfaceCaptureReader; r=InterfaceCaptureReader('us-test0'); r.open(); r.close()"
+          docker compose up -d --wait --wait-timeout 90
+          docker compose exec -T api python -c "from unishield.storage import AlertRepository; from unishield.config import get_config; assert AlertRepository.from_url(get_config().database.url).count() >= 2"
       - name: Container logs
         if: always()
         run: docker compose logs --no-color
       - name: Stop isolated deployment
         if: always()
-        run: docker compose down -v
+        run: |
+          docker compose down -v
+          sudo ip link del us-test0 2>/dev/null || true
   test:
     name: pytest (${{ matrix.os }}, Python 3.12)
     runs-on: ${{ matrix.os }}

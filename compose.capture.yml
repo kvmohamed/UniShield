@@ -5,12 +5,16 @@ services:
   api:
     network_mode: host
     ports: !reset []
-    # Raw reception needs CAP_NET_RAW. No privileged mode or NET_ADMIN.
-    # Root is constrained by cap_drop: ALL, read_only, and no-new-privileges
-    # inherited from the base file. The normal replay deployment stays non-root.
-    user: "0:0"
+    # NET_RAW opens the packet socket. DAC_OVERRIDE lets UID 0 reopen files in
+    # existing named volumes that the normal UID 10001 deployment created.
+    # No privileged mode or NET_ADMIN. The root filesystem remains read-only.
+    user: "0:10001"
+    # Files created while capture runs stay writable by the normal UID 10001
+    # deployment when switching back to replay mode.
+    command: ["/bin/sh", "-c", "umask 0002; exec python -m unishield.main"]
     cap_add:
       - NET_RAW
+      - DAC_OVERRIDE
     environment:
       UNISHIELD_API_HOST: 127.0.0.1
       UNISHIELD_CAPTURE_INTERFACE: ${UNISHIELD_CAPTURE_INTERFACE:?Set the dedicated receive-only interface name}
