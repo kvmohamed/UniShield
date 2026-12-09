@@ -101,6 +101,16 @@ def test_very_wide_sweep_is_reported_even_if_hosts_answer():
     assert [a.threat_class.value for a in detect(flows)] == ["HOST_SCAN"]
 
 
+def test_many_successful_connections_spread_across_ports_are_not_a_host_scan():
+    # The no-attack site profile used to report public services contacting
+    # about 65 of 173 hosts on one common port, with no failed connections.
+    flows = [completed(0.02 * i, "198.51.100.88", f"10.0.3.{i + 1}", 80)
+             for i in range(65)]
+    flows += [completed(0.02 * (65 + i), "198.51.100.88", f"10.0.4.{i + 1}", 1000 + i)
+              for i in range(108)]
+    assert detect(flows) == []
+
+
 def test_many_ports_on_many_hosts_needs_failures():
     p2p = [completed(0.05 * i, "10.0.1.9", f"203.0.113.{i + 1}", 6000 + i) for i in range(40)]
     assert detect(p2p) == []

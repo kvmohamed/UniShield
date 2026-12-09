@@ -41,6 +41,14 @@ pipeline errors and two successful state snapshots. RSS rose from 90.5 MB to
 It emitted 18 HOST_SCAN alerts despite no injected attacks. These are evidence of
 noise requiring investigation, not successful attack detection. Do not confuse
 this workload with the separate benign demo that produced no alerts.
+Investigation found the no-failure wide-sweep rule firing on public service
+sources that contacted about 60–66 of more than 150 destinations on one common
+port. Requiring at least 80% of a source's contacted hosts to share the swept
+port removed these alerts in an unpaced reproduction of 120,082 records (zero
+alerts, zero errors). The labeled host-sweep scenarios still passed; the updated
+full suite had 987 passes, six skips, and six performance tests passed separately.
+This is synthetic evidence only. Real site false-positive and missed-detection
+rates remain unmeasured.
 The public CTU-13/CICIDS2017 rerun is in its public subdirectory; it does not prove
 deployment accuracy or physical one-way isolation. Synthetic scores must not be
 presented as performance on real traffic.
@@ -56,21 +64,35 @@ evidence. After `docker compose restart api` and a healthy wait, the same alert 
 and details remained visible. This proves the first replay and persistence milestone
 on that VM; it does not prove physical mirror capture or production traffic accuracy.
 
+The same VM then switched to commit `565dafb` and started the capture Compose
+override on an unaddressed `us-test0` virtual Ethernet interface. An initial
+attempt failed because UID 0 lacked permission to reopen the normal user's log
+file; `565dafb` corrected the volume permission boundary. The corrected override
+reported healthy. The dashboard showed a new CRITICAL `PORT_SCAN` alert
+(`US-B7ABB3B5`) from `live_capture` after 100 synthetic packets arrived from the
+isolated peer. Its evidence recorded 100 attempts across 100 destination ports.
+This is a virtual-interface end-to-end result, not physical mirror/TAP proof.
+The user then switched back to the standard Compose mode; a dashboard screenshot
+showed both the original PCAP alert and the live-capture alert still in the feed.
+
 [GitHub Actions run 48381605262](https://github.com/kvmohamed/UniShield/actions/runs/48381605262)
 passed all six jobs on `7ed35de`: Linux and Windows tests, authenticated Compose
 smoke with restart persistence, PostgreSQL checks, dependency audit/SBOM, and
 systemd/nginx checks. The Linux job also passed the isolated-veth capture test and
 strict passive verification. CI ran on GitHub's runner, not the Kali VM.
+The follow-up [CI run 48389744553](https://github.com/kvmohamed/UniShield/actions/runs/48389744553)
+passed all six jobs on `565dafb`; its Compose job switched existing volumes into
+capture mode, opened the packet socket, and switched back to normal mode with
+alert data intact.
 
 ## Release gates still open
 
-1. Exercise the capture Compose override on the Kali VM and then a real mirror/TAP
-   on the intended host. The isolated-veth integration test passed in Linux CI,
-   but the Kali capture deployment and physical NIC remain untested.
+1. Test a real mirror/TAP on the intended host. Virtual capture and switching
+   back to normal mode are proven on Kali; physical NIC behavior remains untested.
 2. Exercise backup/restore and an extended sustained run on deployment hardware.
 3. Verify operating thresholds and loss counters using authorized site traffic.
-   Investigate the synthetic site-profile host-scan alerts without injected attacks,
-   and record false positives before selecting deployment thresholds.
+   The synthetic host-scan noise was reproduced and fixed locally, but real-traffic
+   false positives and missed detections still need measurement.
 
 ## Reproducible commands
 

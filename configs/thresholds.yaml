@@ -36,6 +36,7 @@ scanning:
   failed_connection_ratio: 0.5       # share of failed attempts that marks scanning
   horizontal_scan_hosts: 20          # host scan: distinct hosts probed on one port, with failures
   horizontal_scan_hosts_any: 50      # host scan: distinct hosts on one port, failures or not
+  horizontal_scan_min_concentration: 0.8  # without failures, share of contacted hosts on the swept port
   burst_window_sec: 2
   burst_connections: 30              # reconnaissance burst: attempts by one source in burst_window_sec, with failures
   severity_levels:

@@ -73,6 +73,7 @@ class ScanDetector(BaseDetector):
         failed_thr = t.get("failed_connection_ratio", 0.5)
         horiz_thr = t.get("horizontal_scan_hosts", 20)
         horiz_any_thr = t.get("horizontal_scan_hosts_any", 50)
+        horiz_concentration_thr = t.get("horizontal_scan_min_concentration", 0.8)
         burst_thr = t.get("burst_connections", 30)
         alerts: list[Alert] = []
 
@@ -123,7 +124,10 @@ class ScanDetector(BaseDetector):
                 reported = True
 
             horizontal = c["horizontal_hosts"]
-            if (horizontal >= horiz_thr and failing) or horizontal >= horiz_any_thr:
+            concentration = horizontal / max(1, c["unique_hosts"])
+            if (horizontal >= horiz_thr and failing) or (
+                horizontal >= horiz_any_thr and concentration >= horiz_concentration_thr
+            ):
                 severity = self._determine_severity(horizontal, levels, "unique_dest_hosts")
                 alerts.append(alert(
                     ThreatClass.HOST_SCAN, c, severity, 0.5 * horizontal / horiz_thr + bonus, None,
@@ -131,7 +135,9 @@ class ScanDetector(BaseDetector):
                         "hosts_on_one_port": horizontal,
                         "swept_port": c["horizontal_port"],
                         "unique_dest_hosts": c["unique_hosts"],
-                        "horizontal_threshold": horiz_thr,
+                        "horizontal_threshold": horiz_thr if failing else horiz_any_thr,
+                        "host_concentration": round(concentration, 4),
+                        "concentration_threshold": horiz_concentration_thr,
                     },
                 ))
                 reported = True
