@@ -81,7 +81,12 @@ database was then staged in the persistent state volume, copied to Kali at
 `~/unishield-backups/unishield-test.db`, and the copied file passed its own
 integrity check with the same two alerts. A first attempt to copy from `/tmp`
 failed after the temporary file disappeared; the persistent-volume copy succeeded.
-This verifies backup creation and content, not a full service restore.
+This verifies backup creation and content. On commit `f13c7e4`,
+`scripts/verify_compose_restore.sh` started a separate Compose project from that
+host backup. Its service became healthy and found both alerts; the original
+`unishield-api` remained healthy. The temporary project was removed afterward.
+This is a service-level restore check on Kali, not a disaster-recovery drill on
+separate hardware.
 
 [GitHub Actions run 48381605262](https://github.com/kvmohamed/UniShield/actions/runs/48381605262)
 passed all six jobs on `7ed35de`: Linux and Windows tests, authenticated Compose
@@ -94,14 +99,15 @@ capture mode, opened the packet socket, and switched back to normal mode with
 alert data intact.
 [CI run 48392345798](https://github.com/kvmohamed/UniShield/actions/runs/48392345798)
 reported success on `1f70c2f` after the host-scan refinement.
+[CI run 48394702608](https://github.com/kvmohamed/UniShield/actions/runs/48394702608)
+passed all six jobs on `f13c7e4`, including the isolated Compose restore check.
 
 ## Release gates still open
 
 1. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
-2. Test a full restore into a separate deployment and run an extended sustained
-   test on deployment hardware. Kali backup creation and copied-file verification
-   passed; service-level restore remains untested.
+2. Run an extended sustained test on deployment hardware. Kali backup creation,
+   copied-file verification and an isolated Compose service restore passed.
 3. Verify operating thresholds and loss counters using authorized site traffic.
    The synthetic host-scan noise was reproduced and fixed locally, but real-traffic
    false positives and missed detections still need measurement.
