@@ -21,7 +21,7 @@ Mako==1.4.3
 MarkupSafe==3.0.4
 narwhals==2.27.1
 numpy==2.5.4
-opentelemetry-api==1.45.1
+opentelemetry-api==1.45.2
 psutil==7.2.2
 pycparser==3.0
 pydantic==2.14.1
