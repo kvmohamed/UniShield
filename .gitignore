@@ -73,3 +73,6 @@ htmlcov/
 
 # SBOMs generated locally (CI uploads them as artifacts)
 *.cdx.json
+
+# Local verification evidence and temporary test databases
+audit-output-*/

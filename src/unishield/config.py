@@ -372,12 +372,7 @@ class WebhookConfig(BaseModel):
 
 
 class OutboundConfig(BaseModel):
-    """
-    Delivery to the analyst network only: syslog to a SIEM, email to a relay,
-    JSON webhooks. All off by default. Destinations must be listed in
-    ``allowed_destinations`` and lie outside ``network.home_networks``;
-    this is checked at load time and before every connection.
-    """
+    """Legacy destination fields retained for readable config errors; network delivery is disabled."""
     allowed_destinations: list[str] = Field(default_factory=list)   # analyst-side IPs, CIDRs, host names
     connect_timeout_sec: float = Field(default=5.0, gt=0, le=60)
     queue_size: int = Field(default=10_000, ge=10)
@@ -409,6 +404,8 @@ class SiteConfig(BaseModel):
 class LiveConfig(BaseModel):
     """Live, receive-only inputs (ingest/collector.py, ingest/zeek_follow.py)."""
     netflow_bind: str = "127.0.0.1"                     # interface facing the exporters (receive only)
+    capture_interface: Optional[str] = Field(default=None, pattern=r"^[a-zA-Z0-9_.:-]{1,15}$")
+    # Explicit operator opt-in; dedicated Linux mirror/TAP NIC without IP addresses.
     netflow_port: int = Field(default=2055, gt=0, lt=65536)
     allowed_exporters: list[str] = Field(default_factory=list)   # CIDRs; empty = any exporter
     zeek_from_start: bool = False                       # follow from the end of existing logs (like tail -F)
@@ -532,8 +529,8 @@ class UnishieldConfig(BaseModel):
     feedback: FeedbackConfig = FeedbackConfig()
 
     @model_validator(mode="after")
-    def outbound_only_to_analyst_side(self) -> "UnishieldConfig":
-        """Refuse outbound destinations that are not allow-listed or lie in the monitored network."""
+    def reject_outbound_delivery(self) -> "UnishieldConfig":
+        """Reject permanently disabled network delivery at config load."""
         from unishield.export.policy import validate_outbound
 
         validate_outbound(self)
@@ -585,6 +582,7 @@ ENV_OVERRIDES: dict[str, tuple[str, ...]] = {
     "UNISHIELD_STATE_ENABLED": ("state", "enabled"),
     "UNISHIELD_STATE_FILE": ("state", "path"),
     "UNISHIELD_NETFLOW_BIND": ("live", "netflow_bind"),
+    "UNISHIELD_CAPTURE_INTERFACE": ("live", "capture_interface"),
     "UNISHIELD_NETFLOW_PORT": ("live", "netflow_port"),
 }
 

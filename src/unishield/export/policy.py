@@ -1,32 +1,7 @@
-"""
-UniShield — Outbound destination policy
+"""Legacy address-policy utilities and strict outbound configuration rejection.
 
-UniShield sits on the receiving side of a one-way link; analysts work on a
-separate network. Outbound delivery (syslog, email, webhooks) may only
-reach analyst-side systems the operator listed, and never the monitored
-network. The rules:
-
-    allow-list  ``outbound.allowed_destinations`` holds IP addresses, CIDR
-                networks and host names (exact, case-insensitive). Entries
-                overlapping ``network.home_networks`` are refused.
-    IP literal  a destination address must be inside an allow-listed
-                address/network and outside every home network.
-    host name   a destination name must be listed by name, and every address
-                it resolves to (at send time) must be outside the home
-                networks; the connection then goes to that checked address,
-                so a later DNS answer cannot redirect it.
-    always      unspecified, multicast and broadcast addresses are refused;
-                outbound delivery needs ``network.home_networks`` to describe
-                the monitored network.
-
-The checks run when the configuration is loaded (``validate_outbound``) and
-again before every connection (``export.transport``). The passive-mode
-runtime tripwire applies ``permits_address`` independently at socket level.
-
-SECURITY CONSTRAINTS:
-    - Pure computation. No lookups and no network I/O in this module.
-"""
-
+The pure address helpers remain for validation/compatibility. They do not grant
+network capability: transport entry points permanently reject all delivery."""
 from __future__ import annotations
 
 import ipaddress
@@ -167,30 +142,7 @@ def webhook_host(url: str) -> tuple[str, str, int]:
 
 
 def validate_outbound(config) -> None:
-    """
-    Config-load check of every enabled outbound destination (raises ValueError):
-    the allow-list itself, then each syslog host, the SMTP relay and each
-    webhook host against the allow-list and the monitored network.
-    """
+    """Reject network outputs before resolving names or creating a worker."""
     out = config.outbound
-    enabled = out.syslog.enabled or out.email.enabled or out.webhook.enabled
-    if not enabled:
-        return
-    if not config.network.home_networks:
-        raise ValueError("outbound delivery needs network.home_networks to describe the monitored network")
-    policy = DestinationPolicy(out.allowed_destinations, config.network.home_networks)
-    targets: list[tuple[str, str]] = []
-    if out.syslog.enabled:
-        targets += [(f"syslog destination {d.name!r}", d.host) for d in out.syslog.destinations]
-    if out.email.enabled:
-        if not out.email.smtp_host or not out.email.sender or not out.email.recipients:
-            raise ValueError("outbound.email needs smtp_host, sender and recipients when enabled")
-        targets.append(("SMTP relay", out.email.smtp_host))
-    if out.webhook.enabled:
-        for d in out.webhook.destinations:
-            targets.append((f"webhook {d.name!r}", webhook_host(d.url)[1]))
-    for label, host in targets:
-        try:
-            policy.check_host(host, label)
-        except DestinationRefused as exc:
-            raise ValueError(str(exc)) from None
+    if out.syslog.enabled or out.email.enabled or out.webhook.enabled:
+        raise ValueError("Strict passive operation: outbound syslog, email and webhooks are disabled; use local file exports")

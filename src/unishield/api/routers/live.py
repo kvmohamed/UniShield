@@ -32,7 +32,7 @@ def _start_live(request: Request, ctx: AppContext, reader, source: str, fmt: str
         raise HTTPException(status_code=409, detail="A run is already active; stop it with POST /replay/stop")
     try:
         started = ctx.start_replay(reader, source, fmt, clear=clear, detection_mode=mode,
-                                   allowed_lateness_sec=get_config().live.allowed_lateness_sec)
+                                   allowed_lateness_sec=0 if fmt == "live_capture" else get_config().live.allowed_lateness_sec)
     except RuntimeError as exc:
         audit(request, "live.start", "failure", target=source, details={"error": str(exc)})
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -95,3 +95,26 @@ def live_zeek_start(
 @router.get("/live/status", summary="Counters of the live input", dependencies=[Depends(require_viewer)])
 def live_status(ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
     return ctx.live_status()
+
+
+@router.post("/live/capture/start", summary="Receive packets from the configured Linux mirror interface",
+             dependencies=[Depends(require_admin)])
+def live_capture_start(request: Request, ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
+    from unishield.ingest.capture import InterfaceCaptureReader
+
+    cfg = get_config().live
+    if not cfg.capture_interface:
+        raise HTTPException(status_code=409, detail="Interface capture is disabled; configure live.capture_interface on Linux")
+    if ctx.running:
+        raise HTTPException(status_code=409, detail="Stop the active run before starting capture")
+    reader = InterfaceCaptureReader(cfg.capture_interface, cfg.tick_interval_sec)
+    try:
+        reader.open()
+        return _start_live(request, ctx, reader, f"live:interface:{cfg.capture_interface}", "live_capture", False, None)
+    except (ValueError, OSError) as exc:
+        reader.close()
+        audit(request, "live.capture", "failure", target=cfg.capture_interface, details={"error": str(exc)})
+        raise HTTPException(status_code=409, detail=f"Cannot start receive-only capture: {exc}") from exc
+    except Exception:
+        reader.close()
+        raise

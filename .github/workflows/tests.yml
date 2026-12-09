@@ -8,6 +8,30 @@ permissions:
   contents: read
 
 jobs:
+  compose:
+    name: authenticated Compose deployment smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated deployment
+        run: |
+          echo "UNISHIELD_ADMIN_API_KEY=$(openssl rand -hex 32)" >> .env
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 180
+      - name: Exercise API, detection and persistence
+        run: |
+          set -a; . ./.env; set +a
+          python3 scripts/smoke_deployment.py --exercise-demo > smoke.json
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 60
+          python3 scripts/smoke_deployment.py
+          docker compose exec -T api python -c "from unishield.storage import AlertRepository; from unishield.config import get_config; assert AlertRepository.from_url(get_config().database.url).count() >= 2"
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color
+      - name: Stop isolated deployment
+        if: always()
+        run: docker compose down -v
   test:
     name: pytest (${{ matrix.os }}, Python 3.12)
     runs-on: ${{ matrix.os }}
@@ -34,6 +58,17 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -q -W error::DeprecationWarning
+
+      - name: Linux receive-only capture on isolated veth
+        if: runner.os == 'Linux'
+        run: |
+          sudo ip link add us-test0 type veth peer name us-peer0
+          trap 'sudo ip link del us-test0' EXIT
+          sudo sysctl -w net.ipv6.conf.us-test0.disable_ipv6=1
+          sudo sysctl -w net.ipv6.conf.us-peer0.disable_ipv6=1
+          sudo ip link set us-test0 up
+          sudo ip link set us-peer0 up
+          sudo env UNISHIELD_TEST_VETH=1 "$(which python)" -m pytest tests/integration/test_linux_capture.py -q
 
       - name: Verify passive operation (static scan + runtime tripwire)
         run: python scripts/verify_passive_mode.py --out "${{ runner.temp }}/passive"

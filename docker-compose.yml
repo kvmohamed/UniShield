@@ -14,7 +14,7 @@
 services:
   api:
     build: .
-    image: unishield:0.1.0
+    image: unishield:${UNISHIELD_VERSION:-0.1.0}
     container_name: unishield-api
     ports:
       - "127.0.0.1:8000:8000"           # published on the host's loopback only
@@ -27,7 +27,8 @@ services:
       - unishield-exports:/app/exports   # JSON lines / CEF / STIX export files
       - unishield-logs:/app/logs
     environment:
-      UNISHIELD_ENV: docker
+      UNISHIELD_ENV: production
+      UNISHIELD_AUTH_MODE: accounts
       UNISHIELD_DEBUG: "false"
       UNISHIELD_DB_URL: sqlite:////app/state/unishield.db
       UNISHIELD_STATE_ENABLED: ${UNISHIELD_STATE_ENABLED:-false}   # restart-safe detector state
@@ -36,8 +37,6 @@ services:
       UNISHIELD_DETECTION_MODE: ${UNISHIELD_DETECTION_MODE:-rules}
       UNISHIELD_EXPORT_DIR: /app/exports
       UNISHIELD_EXPORT_CONTINUOUS: ${UNISHIELD_EXPORT_CONTINUOUS:-false}
-      # Secret for analyst-side email, if configured (docs/deployment.md)
-      UNISHIELD_SMTP_PASSWORD: ${UNISHIELD_SMTP_PASSWORD:-}
       UNISHIELD_ALERT_RETENTION_DAYS: ${UNISHIELD_ALERT_RETENTION_DAYS:-}
       UNISHIELD_API_DOCS: "false"
     read_only: true
@@ -49,6 +48,11 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
     stop_grace_period: 45s               # graceful shutdown: open requests, then the running replay
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).status == 200 else 1)"]
       interval: 30s

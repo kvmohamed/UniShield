@@ -74,8 +74,12 @@ class FlowExportCollector(BaseReader):
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, self.receive_buffer)
             except OSError as exc:
                 logger.warning("Could not set the receive buffer to %d bytes: %s", self.receive_buffer, exc)
-            sock.bind((self.host, self.port))
-            sock.settimeout(self.tick_interval)
+            try:
+                sock.bind((self.host, self.port))
+                sock.settimeout(self.tick_interval)
+            except Exception:
+                sock.close()
+                raise
             self._sock = sock
             logger.info("Flow-export collector listening on %s:%d (receive-only)", *sock.getsockname()[:2])
         return self.bound_address
@@ -104,6 +108,9 @@ class FlowExportCollector(BaseReader):
         last_tick = time.monotonic()
         try:
             while not self._stop.is_set():
+                if time.monotonic() - last_tick >= self.tick_interval:
+                    yield self._tick()
+                    last_tick = time.monotonic()
                 try:
                     data, addr = self._sock.recvfrom(self.max_datagram)
                 except socket.timeout:

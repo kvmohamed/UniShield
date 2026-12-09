@@ -76,6 +76,7 @@ _ALERT_SOURCE = {
     InputSource.FLOW_CSV: SourceType.FLOW_CSV,
     InputSource.FLOW_JSON: SourceType.FLOW_JSON,
     InputSource.FLOW_EXPORT: SourceType.FLOW_EXPORT,
+    InputSource.LIVE_CAPTURE: SourceType.LIVE_CAPTURE,
     InputSource.SIMULATED: SourceType.SIMULATED,
 }
 
@@ -353,6 +354,7 @@ class Pipeline:
         self._total_alerts: int = 0
         self._total_windows: int = 0
         self._latencies: deque[float] = deque(maxlen=10_000)
+        self._storage_latencies: deque[float] = deque(maxlen=10_000)
 
     def _new_window(self) -> SlidingWindow:
         p = self._config.processing
@@ -433,6 +435,7 @@ class Pipeline:
         self._total_alerts = 0
         self._total_windows = 0
         self._latencies = deque(maxlen=10_000)
+        self._storage_latencies.clear()
         self.window = self._new_window()
 
         logger.info(
@@ -497,6 +500,9 @@ class Pipeline:
             result.errors += 1
         finally:
             self._is_running = False
+            close_reader = getattr(reader, "close", None)
+            if callable(close_reader):
+                close_reader()
             result.end_time = time.time()
             result.ingest = {
                 "reader": type(reader).__name__,
@@ -573,6 +579,11 @@ class Pipeline:
                     self._alert_callback(alert)
                 except Exception as e:
                     logger.error("Alert callback error: %s", e)
+                    raise RuntimeError("Alert delivery to storage failed") from e
+                else:
+                    if alert.stored_at is not None:
+                        self._storage_latencies.append(max(0.0,
+                            (alert.stored_at - closed_at).total_seconds() * 1000))
 
         result.window_latencies_ms.append((time.perf_counter() - started) * 1000.0)
         result.window_series.append({
@@ -602,6 +613,7 @@ class Pipeline:
                     "Feature extraction error (%s): %s",
                     extractor.name, e, exc_info=True,
                 )
+                raise RuntimeError(f"Feature extractor {extractor.name} failed") from e
 
         return all_features
 
@@ -642,11 +654,12 @@ class Pipeline:
             return detector.detect(flows, features, window_start, window_end)
         except Exception as e:
             logger.error("Detector error (%s): %s", detector.name, e, exc_info=True)
-            return []
+            raise RuntimeError(f"Detector {detector.name} failed") from e
 
     def get_metrics(self) -> PipelineMetrics:
         """Return current pipeline metrics."""
         latencies = list(self._latencies)
+        storage = list(self._storage_latencies)
         window = self.window
         return PipelineMetrics(
             total_records_ingested=self._total_records,
@@ -665,6 +678,10 @@ class Pipeline:
             latency_p95_ms=round(_percentile(latencies, 95), 3),
             latency_p99_ms=round(_percentile(latencies, 99), 3),
             latency_avg_ms=round(sum(latencies) / len(latencies), 3) if latencies else 0.0,
+            alert_storage_samples=len(storage),
+            alert_storage_p50_ms=round(_percentile(storage, 50), 3) if storage else None,
+            alert_storage_p95_ms=round(_percentile(storage, 95), 3) if storage else None,
+            alert_storage_p99_ms=round(_percentile(storage, 99), 3) if storage else None,
             alerts_suppressed_by_policy=self.asset_policy.suppressed,
             alerts_downgraded_by_policy=self.asset_policy.downgraded,
         )

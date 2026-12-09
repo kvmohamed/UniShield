@@ -1,5 +1,8 @@
 # UniShield — Deployment and Operations
 
+> Current behavior: Network-delivery instructions in historical versions are retired. Email, webhook and syslog delivery now fail configuration validation. Use local exports.
+> See [installation](installation.md) and [administration](administration.md) for supported operation.
+
 How to place UniShield, run it as a service and operate it: network
 placement, install, accounts, HTTPS, analyst-side outputs and threat
 intelligence, health, the audit log, the database (migrations, retention,

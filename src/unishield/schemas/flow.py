@@ -50,6 +50,7 @@ class InputSource(str, Enum):
     FLOW_CSV = "flow_csv"
     FLOW_JSON = "flow_json"
     FLOW_EXPORT = "flow_export"          # NetFlow v5/v9 or IPFIX received live
+    LIVE_CAPTURE = "live_capture"
     SIMULATED = "simulated"
 
 

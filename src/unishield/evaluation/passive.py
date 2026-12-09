@@ -1,44 +1,8 @@
-"""
-UniShield — Passive-Mode Verification
+"""Strict passive verification: no outbound transport or DNS operations.
 
-Two independent checks that UniShield only reads from the monitored network
-and only sends to allow-listed analyst-side destinations:
-
-Static (AST) scan of every module under ``src/unishield``:
-    - imports of networking, process, HTTP-client, crypto or remote-shell
-      modules that the code base has no reason to use
-    - calls that send or capture packets (scapy send/sendp/sr/sr1/srp/
-      sniff/AsyncSniffer...), open outbound connections
-      (socket.connect/sendto/create_connection, urlopen) or run commands
-      (os.system, subprocess)
-    - scoped allowance: ``unishield/export/transport.py`` (the analyst-side
-      export/notifier transport) may import socket/ssl/smtplib/http.client
-      and call connect/create_connection/sendto/sendall. Every allowed
-      occurrence is listed in the report; anything else in that file (and
-      the same names anywhere else) is still a finding.
-    - receive-only allowance: ``unishield/ingest/collector.py`` (the
-      NetFlow/IPFIX collector) may import socket to bind and receive. It has
-      no allowed calls: connect, send or any other forbidden name in it is a
-      finding like anywhere else.
-
-Runtime tripwire: socket connect/send/DNS-resolution functions and scapy's
-send and capture functions are replaced by functions that record the
-attempt and raise. Code running inside the outbound transport (found by
-walking the call stack) may only reach addresses the destination policy
-permits — allow-listed and outside ``network.home_networks``; every other
-caller may only use loopback (event-loop internals). Under the tripwire the
-pipeline runs over every supported input format with threat intelligence
-loaded, the API handles a login, a replay and a demo and the read
-endpoints, and the export/notification outputs deliver to loopback
-receivers. Three probes must be refused: a monitored-network destination at
-config load, at send time, and at socket level with the policy check
-bypassed. Any other recorded attempt fails the check.
-
-Neither check can prove the absence of every possible network effect (for
-example from third-party libraries' internals), but together they show
-that UniShield's own code paths contain no network capability outside the
-transport, exercise none, and that the transport reaches only allowed
-analyst-side destinations.
+Receive-only collector/capture imports are scoped allowances. Readers, detectors
+and file exports run under a no-network tripwire. API tests allow loopback only
+for Windows event-loop internals. Remote databases are outside this check.
 """
 
 from __future__ import annotations
@@ -63,6 +27,7 @@ FORBIDDEN_CALLS = {
     "traceroute", "arping", "send_raw",
     # sockets and HTTP
     "connect", "connect_ex", "sendto", "sendall", "sendmsg", "create_connection", "urlopen",
+    "getaddrinfo", "gethostbyname", "gethostbyname_ex", "gethostbyaddr",
     # processes
     "system", "popen", "Popen", "spawnl", "execv", "execve",
 }
@@ -73,12 +38,13 @@ ALLOWED_DOTTED_CALLS = {"self.engine.connect", "engine.connect"}
 # The one module allowed to open outbound connections (analyst side only),
 # and exactly what it may use.
 OUTBOUND_MODULE = "unishield/export/transport.py"
-OUTBOUND_ALLOWED_IMPORTS = {"socket", "ssl", "smtplib", "http.client"}
-OUTBOUND_ALLOWED_CALLS = {"connect", "create_connection", "sendto", "sendall"}
+OUTBOUND_ALLOWED_IMPORTS: set[str] = set()
+OUTBOUND_ALLOWED_CALLS: set[str] = set()
 
 # The one module allowed to listen (bind + recvfrom) for flow exports; it may
 # import socket and nothing it calls may send or connect.
 RECEIVE_ONLY_MODULE = "unishield/ingest/collector.py"
+CAPTURE_MODULE = "unishield/ingest/capture.py"
 RECEIVE_ONLY_ALLOWED_IMPORTS = {"socket"}
 
 
@@ -158,7 +124,7 @@ def scan_with_allowances(root: Path | None = None) -> tuple[list[StaticFinding],
     for path in files:
         rel = path.relative_to(root.parent).as_posix()
         outbound = rel == OUTBOUND_MODULE
-        receive_only = rel == RECEIVE_ONLY_MODULE
+        receive_only = rel in (RECEIVE_ONLY_MODULE, CAPTURE_MODULE)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
         def report(kind: str, name: str, line: int, allowed: bool) -> None:
@@ -170,7 +136,7 @@ def scan_with_allowances(root: Path | None = None) -> tuple[list[StaticFinding],
                     if alias.name in FORBIDDEN_MODULES or alias.name.split(".")[0] in FORBIDDEN_MODULES:
                         report("import", alias.name, node.lineno, outbound and alias.name in OUTBOUND_ALLOWED_IMPORTS)
                     elif outbound and alias.name == "socket":
-                        report("import", alias.name, node.lineno, True)
+                        report("import", alias.name, node.lineno, False)
                     elif receive_only and alias.name in RECEIVE_ONLY_ALLOWED_IMPORTS:
                         report("import", alias.name, node.lineno, True)
             elif isinstance(node, ast.ImportFrom) and node.module:
@@ -265,13 +231,7 @@ class _Tripwire:
     def _decide(self, label: str, address: Any, name_lookup: bool = False) -> None:
         """Return normally to allow the call; raise PermissionError (recorded) to refuse it."""
         if self._from_transport():
-            host = _host_of(address)
-            permitted = self.policy is not None and host is not None and (
-                self.policy.permits_name(host) if name_lookup else self.policy.permits_address(host))
-            if permitted:
-                self.outbound.append(label)
-                return
-            self._refuse(f"outbound transport: {label} (not allowed by the destination policy)")
+            self._refuse(f"outbound transport disabled: {label}")
         if address is not None and self.allow_loopback and _is_loopback_address(address):
             self.loopback_calls += 1
             return
@@ -354,66 +314,40 @@ def sample_intel():
 
 
 def _outbound_check(tmp_path: Path, exercised: list[str]) -> tuple[list[str], list[str], list[str]]:
-    """Deliver real alerts to loopback receivers under the tripwire; probe three refusals."""
+    """Prove rejection before DNS/socket use, even with a permissive policy."""
     from pydantic import ValidationError
-
     from unishield.config import UnishieldConfig
-    from unishield.data.sample_generator import SimulatedReader, build_scenario
-    from unishield.evaluation.receivers import HttpReceiver, SmtpReceiver, TcpSyslogReceiver, UdpSyslogReceiver
     from unishield.export import transport
     from unishield.export.policy import DestinationRefused
     from unishield.export.service import OutputService
+    from unishield.data.sample_generator import SimulatedReader, build_scenario
     from unishield.processing.pipeline import Pipeline
 
-    attempts: list[str] = []
-    refusals: list[str] = []
-    alerts = Pipeline(intel=sample_intel()).run(SimulatedReader(build_scenario("beacon_30s", 1).flows)).alerts
-    alerts += Pipeline().run(SimulatedReader(build_scenario("port_scan", 1).flows)).alerts
-    with UdpSyslogReceiver() as udp, TcpSyslogReceiver() as tcp, SmtpReceiver() as smtp, HttpReceiver() as hook:
-        config = UnishieldConfig(
-            export={"continuous": True, "directory": str(tmp_path / "exports")},
-            outbound={"allowed_destinations": ["127.0.0.1"], "syslog": {"enabled": True, "destinations": [
-                {"name": "siem-udp", "host": "127.0.0.1", "port": udp.port, "protocol": "udp"},
-                {"name": "siem-tcp", "host": "127.0.0.1", "port": tcp.port, "protocol": "tcp"}]},
-                "email": {"enabled": True, "smtp_host": "127.0.0.1", "smtp_port": smtp.port, "security": "none",
-                          "sender": "unishield@analyst.test", "recipients": ["soc@analyst.test"]},
-                "webhook": {"enabled": True, "destinations": [
-                    {"name": "soar", "url": f"http://127.0.0.1:{hook.port}/unishield"}]}})
-        service = OutputService(config)
-        with _Tripwire(outbound_policy=service.policy) as wire:
-            service.process(alerts)
-        attempts += wire.attempts
-        status = service.status()
-        for d in status["syslog"]["destinations"]:
-            exercised.append(f"outbound:syslog/{d['protocol']} → {d['host']}:{d['port']} (allow-listed): "
-                             f"{d['sent']} messages")
-        for c in status["notifications"]:
-            exercised.append(f"outbound:{c['kind']} → {c['target']} (allow-listed): {c['messages_sent']} message(s)")
-        exercised.append(f"export files (local): {status['files']['alerts_written']} alerts written to "
-                         f"{len(status['files']['active_files'])} rotating files")
-        outbound = list(wire.outbound)
-
-    home = "10.0.0.5"                                 # inside the default network.home_networks
-    try:
-        UnishieldConfig(outbound={"allowed_destinations": ["192.0.2.0/24"], "syslog": {
-            "enabled": True, "destinations": [{"name": "bad", "host": home}]}})
-        attempts.append(f"config load accepted a monitored-network destination {home}")
-    except ValidationError:
-        refusals.append(f"config load: syslog destination {home} refused (inside network.home_networks)")
-    with _Tripwire(outbound_policy=service.policy) as probe:
-        try:
-            transport.deliver_datagrams(service.policy, home, 514, [b"probe"])
-            attempts.append(f"send-time check allowed {home}")
-        except DestinationRefused:
-            refusals.append(f"send time: delivery to {home} refused by the destination policy before any socket use")
-        try:
-            transport.deliver_datagrams(_PolicyBypass(), home, 514, [b"probe"])
-            attempts.append(f"socket-level check allowed {home}")
-        except PermissionError:
-            refusals.append(f"socket level: with the policy check bypassed, the tripwire refused sendto({home}, 514)")
-    if probe.outbound:
-        attempts += [f"probe reached the network: {o}" for o in probe.outbound]
-    return attempts, outbound, refusals
+    refusals, failures = [], []
+    with _Tripwire(allow_loopback=False) as wire:
+        for name in ("syslog", "email", "webhook"):
+            try:
+                UnishieldConfig(outbound={name: {"enabled": True}})
+            except ValidationError:
+                refusals.append(f"config:{name}: rejected")
+            else:
+                failures.append(f"config:{name}: enabled outbound delivery")
+        for name in ("resolve", "deliver_datagrams", "deliver_stream", "deliver_email", "deliver_http_post"):
+            try:
+                getattr(transport, name)(_PolicyBypass(), "analyst.example", 514, [b"probe"])
+            except DestinationRefused:
+                refusals.append(f"transport:{name}: rejected before network I/O")
+            else:
+                failures.append(f"transport:{name}: did not reject")
+        cfg = UnishieldConfig(export={"continuous": True, "directory": str(tmp_path / "exports")})
+        service = OutputService(cfg)
+        alerts = Pipeline().run(SimulatedReader(build_scenario("port_scan", 1).flows)).alerts
+        service.process(alerts)
+        if service.status()["files"]["alerts_written"] != len(alerts):
+            failures.append("local file export did not write alerts")
+        exercised.append("exports: local files written under strict network tripwire")
+        exercised.append("outbound: all legacy transport entry points rejected")
+    return failures + wire.attempts, wire.outbound, refusals
 
 
 def runtime_check() -> tuple[list[str], list[str]]:
@@ -600,63 +534,27 @@ def _summarise_outbound(calls: list[str]) -> list[str]:
 
 def render_markdown(report: PassiveReport, generated_at: str) -> str:
     lines = [
-        "# UniShield — Passive-Mode Verification", "",
-        f"Generated {generated_at} by `scripts/verify_passive_mode.py`.", "",
+        "# UniShield — Strict Passive-Mode Verification", "",
+        f"Generated {generated_at} by scripts/verify_passive_mode.py.", "",
         f"**Result: {'PASSED' if report.passed else 'FAILED'}**", "",
-        "UniShield never sends anything into the monitored network. Its only outbound path is the optional "
-        "export/notifier transport, which may reach analyst-side destinations listed in "
-        "`outbound.allowed_destinations` that lie outside `network.home_networks`.", "",
-        "## Static scan", "",
-        f"{report.files_scanned} Python modules under `src/unishield` were parsed. Forbidden imports: "
-        f"{', '.join(sorted(FORBIDDEN_MODULES))}. Forbidden calls: {', '.join(sorted(FORBIDDEN_CALLS))} "
-        f"(allowed: {', '.join(sorted(ALLOWED_DOTTED_CALLS))} — the local alert database).", "",
+        "Outbound syslog, email, webhooks and transport DNS resolution are permanently disabled.",
+        "The legacy entry points reject before any network operation, even with a permissive policy.",
+        "Local file exports remain available.", "",
+        "## Static review", "",
+        f"Parsed {report.files_scanned} Python modules; {len(report.static_findings)} forbidden capability findings.",
+        "There are no outbound-transport exceptions. The receive-only collector may import socket.", "",
     ]
-    if report.static_findings:
-        lines += ["| File | Line | Kind | Name |", "|---|---|---|---|"]
-        lines += [f"| {f.file} | {f.line} | {f.kind} | `{f.name}` |" for f in report.static_findings]
-    else:
-        lines.append("No findings.")
-    lines += ["", "### Scoped allowance: the analyst-side transport", "",
-              f"`{OUTBOUND_MODULE}` is the only module allowed network capability: imports "
-              f"{', '.join(f'`{m}`' for m in sorted(OUTBOUND_ALLOWED_IMPORTS))} and calls "
-              f"{', '.join(f'`{c}`' for c in sorted(OUTBOUND_ALLOWED_CALLS))}. Every function in it checks the "
-              "destination against the policy before resolving or connecting and connects only to the checked "
-              "address. Any other forbidden name in that file, or any of these names elsewhere, is a finding. "
-              "Allowed occurrences:", ""]
-    transport = [f for f in report.scoped_allowances if f.file == OUTBOUND_MODULE]
-    if transport:
-        lines += ["| Line | Kind | Name |", "|---|---|---|"]
-        lines += [f"| {f.line} | {f.kind} | `{f.name}` |" for f in transport]
-    else:
-        lines.append("None.")
-    receive = [f for f in report.scoped_allowances if f.file == RECEIVE_ONLY_MODULE]
-    lines += ["", "### Receive-only allowance: the flow-export collector", "",
-              f"`{RECEIVE_ONLY_MODULE}` may import `socket` to bind a UDP socket and receive NetFlow/IPFIX "
-              "datagrams. No call is allowed in it: connect, send or any other forbidden name there is a finding. "
-              "Allowed occurrences:", ""]
-    if receive:
-        lines += ["| Line | Kind | Name |", "|---|---|---|"]
-        lines += [f"| {f.line} | {f.kind} | `{f.name}` |" for f in receive]
-    else:
-        lines.append("None.")
-    lines += ["", "## Runtime tripwire", "",
-              "Socket connect/send and name-resolution functions and scapy's send/receive/sniff functions were "
-              "replaced by recorders. Calls from inside the outbound transport are allowed only to addresses the "
-              "destination policy permits (allow-listed, outside `network.home_networks`); readers, pipeline and "
-              "detectors ran with every socket operation refused, loopback included; the API ran with loopback "
-              "allowed (asyncio's event loop uses an internal loopback socket pair on Windows). "
-              "Exercised under the tripwire:", ""]
-    lines += [f"- {e}" for e in report.runtime_exercised] or ["- (runtime check skipped)"]
-    lines += ["", "Outbound socket operations allowed for the transport (loopback receivers standing in for the "
-              "analyst-side SIEM, mail relay and webhook):", ""]
-    lines += [f"- {c}" for c in _summarise_outbound(report.runtime_outbound)] or ["- none"]
-    lines += ["", "Refusals that must happen (a destination inside the monitored network):", ""]
-    lines += [f"- {r}" for r in report.runtime_refusals] or ["- (not run)"]
-    lines += ["", f"Recorded unexpected network attempts: {len(report.runtime_attempts)}"]
+    lines += [f"- {f.file}:{f.line}: {f.kind} {f.name}" for f in report.static_findings]
+    lines += ["", "## Runtime checks", ""]
+    lines += [f"- {e}" for e in report.runtime_exercised]
+    lines += ["", "Required refusals:", ""] + [f"- {r}" for r in report.runtime_refusals]
+    lines += ["", f"Unexpected network attempts: {len(report.runtime_attempts)}.",
+              f"Allowed outbound transport operations: {len(report.runtime_outbound)}.", ""]
     lines += [f"- {a}" for a in report.runtime_attempts]
-    lines += ["", "## Scope", "",
-              "The API itself listens on a socket when served by uvicorn (it receives requests); that is "
-              "inbound. Outbound traffic is off by default and, when configured, goes only to the analyst "
-              "network through the transport above. The checks cover UniShield's own code; they cannot exclude "
-              "every behaviour of third-party libraries."]
+    lines += ["## Scope", "",
+              "Readers, detection and local exports run with DNS and socket sends refused, including loopback.",
+              "The API test allows loopback for Windows event-loop internals. A served API replies to analyst requests.",
+              "Receive-only ingest is checked separately. These checks cover exercised application paths, not every",
+              "possible behavior of dependencies or the host OS. External network isolation remains a deployment control.",
+              "Remote database connections are outside the transport verifier; use SQLite for the offline demo."]
     return "\n".join(lines) + "\n"

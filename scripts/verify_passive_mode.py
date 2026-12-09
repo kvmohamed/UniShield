@@ -1,19 +1,7 @@
-"""
-UniShield - Verify passive (read-only) operation
+"""Verify strict passive operation with a static scan and runtime tripwire.
 
-Static scan of src/unishield for networking, packet-sending, capture,
-process and crypto capabilities (only the analyst-side transport,
-unishield/export/transport.py, may use sockets), plus a runtime tripwire
-around socket and scapy send/receive functions while every input format,
-the API and the export/notification outputs run. The transport may reach
-only allow-listed destinations outside network.home_networks; three probes
-check that a monitored-network destination is refused. Writes
-reports/passive_mode_verification.{json,md}; exits 1 on any finding.
-
-Usage:
-    python scripts/verify_passive_mode.py [--static-only]
-"""
-
+Outbound transport/DNS entry points must reject before network I/O. Capture and
+flow-export readers receive only; local exports remain available."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +9,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from unishield.evaluation.passive import RECEIVE_ONLY_MODULE, render_markdown, verify
+from unishield.evaluation.passive import CAPTURE_MODULE, RECEIVE_ONLY_MODULE, render_markdown, verify
 
 
 def main() -> int:
@@ -37,14 +25,14 @@ def main() -> int:
         json.dumps(dict(report.to_dict(), generated_at=generated), indent=2), encoding="utf-8")
     (args.out / "passive_mode_verification.md").write_text(render_markdown(report, generated), encoding="utf-8")
 
-    receive_only = sum(1 for f in report.scoped_allowances if f.file == RECEIVE_ONLY_MODULE)
+    receive_only = sum(1 for f in report.scoped_allowances if f.file in (RECEIVE_ONLY_MODULE, CAPTURE_MODULE))
     print(f"Static scan: {report.files_scanned} modules, {len(report.static_findings)} findings, "
           f"{len(report.scoped_allowances) - receive_only} scoped allowances in the outbound transport, "
-          f"{receive_only} in the receive-only collector")
+          f"{receive_only} in receive-only readers")
     for f in report.static_findings:
         print(f"  {f.file}:{f.line} {f.kind} {f.name}")
     print(f"Runtime: {len(report.runtime_exercised)} paths exercised, "
-          f"{len(report.runtime_outbound)} allowed outbound socket operations (allow-listed destinations), "
+          f"{len(report.runtime_outbound)} outbound transport operations, "
           f"{len(report.runtime_refusals)} expected refusals, {len(report.runtime_attempts)} unexpected attempts")
     for r in report.runtime_refusals:
         print(f"  refused as required: {r}")

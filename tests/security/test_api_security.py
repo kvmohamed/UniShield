@@ -182,6 +182,7 @@ def test_no_mutating_get_endpoints(api_client):
         ("DELETE", "/users/{username}"): "admin", ("POST", "/export"): "admin", ("POST", "/intel/import"): "admin",
         ("DELETE", "/intel/sources/{source}"): "admin", ("POST", "/intel/purge-expired"): "admin",
         ("POST", "/live/netflow/start"): "admin", ("POST", "/live/zeek/start"): "admin",
+        ("POST", "/live/capture/start"): "admin",
         ("PUT", "/alerts/{alert_id}/verdict"): "analyst", ("DELETE", "/alerts/{alert_id}/verdict"): "analyst",
         ("POST", "/suppressions"): "analyst", ("PATCH", "/suppressions/{rule_id}"): "analyst",
         ("DELETE", "/suppressions/{rule_id}"): "admin",

@@ -1,5 +1,8 @@
 # UniShield — Evaluation
 
+> Current behavior: Historical measurements below are not release acceptance evidence. The current primary goal is the deployable application; see release-readiness.md for executed and pending checks.
+> See [installation](installation.md) and [administration](administration.md) for supported operation.
+
 Four scripts produce every number reported for UniShield. Each writes JSON
 and Markdown to `reports/` and records the machine it ran on;
 `scripts/run_demo.py` runs them all.

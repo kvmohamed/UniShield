@@ -1,5 +1,8 @@
 # UniShield — Architecture
 
+> Current behavior: Network-delivery paths described in older sections are retired. Transport entry points permanently reject. Direct Linux capture uses a dedicated addressless interface and the same sessionization/pipeline.
+> See [installation](installation.md) and [administration](administration.md) for supported operation.
+
 UniShield is a single-process Python service: a streaming detection pipeline,
 an alert store and a FastAPI application that also serves the dashboard.
 Everything it analyses comes from local files or a replayed stream; it has no

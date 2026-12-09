@@ -1,0 +1,97 @@
+# Release readiness — development work, 10 December 2026
+
+The primary deliverable is a deployable college/portfolio application. Research
+evaluation is supporting evidence, not the release objective. The existing MIT
+licence is unchanged. No version tag, public release or remote deployment has
+been created during this work.
+
+## Implemented and exercised locally
+
+- Authenticated HTTP API, replay, SQLite persistence and dashboard delivery.
+- Browser sign-in, benign replay, beacon alert, scan-PCAP alert and evidence view.
+- Separate storage and browser-display timing, bounded sample histories.
+- Permanent rejection of email, webhook, syslog and transport DNS, including
+  callers bypassing configuration validation. Local file exports still work.
+- Linux interface-reader behavior with synthetic frames and a receive-only test
+  socket; idle session release; failures for addressed/unconfigured interfaces.
+- Detector/extractor/storage callback errors now fail a run instead of silently
+  reporting successful clean analysis.
+- Python wheel build and isolated installation; API, capture reader, dashboard
+  and migration resources imported from the installed wheel.
+
+## Evidence from this machine
+
+The earlier unmodified-core audit had 971 main tests and six performance tests
+pass. All 13 local labelled scenarios passed, and the benign scenario had no alerts.
+The five-run synthetic benchmark measured 24,903 records/s mean and 53.5 ms mean
+per-run P95 window-close-to-storage latency. This excludes parsing and browser
+display. Offline PCAP parsing measured about 3,953 packets/s, a different unit.
+
+After the approved legacy outbound-test migration, the complete local suite passed
+without file exclusions: 986 passed, six skipped and six performance tests deselected
+(169.46 seconds). The six performance tests passed separately (19.27 seconds).
+Lint and diff checks passed. The strict verifier scanned 136 modules, found zero
+forbidden capabilities, exercised 40 runtime paths, and recorded zero outbound
+transport operations, eight expected refusals and no unexpected network attempts.
+
+Fresh local evidence is under audit-output-20261209 (intentionally ignored by Git).
+The two-minute synthetic site-profile soak processed 120,287 records with zero
+pipeline errors and two successful state snapshots. RSS rose from 90.5 MB to
+130.5 MB (132.6 MB peak); this short run cannot establish long-term memory stability.
+It emitted 18 HOST_SCAN alerts despite no injected attacks. These are evidence of
+noise requiring investigation, not successful attack detection. Do not confuse
+this workload with the separate benign demo that produced no alerts.
+The public CTU-13/CICIDS2017 rerun is in its public subdirectory; it does not prove
+deployment accuracy or physical one-way isolation. Synthetic scores must not be
+presented as performance on real traffic.
+
+## Release gates still open
+
+1. Execute the Compose build/start/auth/replay/restart smoke job on Linux. This
+   Windows environment does not have Docker Engine/Desktop available.
+2. Execute the isolated-veth raw capture test on Linux with CAP_NET_RAW, then a
+   real mirror/TAP test on the intended deployment host. Unit tests are not NIC proof.
+3. Run the configured CI workflows and inspect results; files alone are not CI success.
+4. Exercise backup/restore and an extended sustained run on deployment hardware.
+5. Verify operating thresholds and loss counters using authorized site traffic.
+   Investigate the synthetic site-profile host-scan alerts without injected attacks,
+   and record false positives before selecting deployment thresholds.
+
+## Reproducible commands
+
+    python -m pytest -q
+    python -m pytest tests/performance -q -m performance
+    python scripts/verify_passive_mode.py
+    python scripts/soak_test.py --duration 30m --rate 1000
+    docker compose config --quiet
+    docker compose up --build -d --wait
+    python scripts/smoke_deployment.py --exercise-demo
+
+Use the smoke script only with a loopback test deployment and an administrator
+token in UNISHIELD_ADMIN_API_KEY. It adds synthetic runs without clearing alerts.
+For direct capture use the override and prerequisites in installation.md.
+
+## Versioned candidates
+
+Keep pyproject.toml, unishield.__version__ and the default configuration version
+consistent. Update the changelog for each candidate. The release-candidate workflow
+checks a v-prefixed tag against package metadata, runs tests/passive verification,
+builds wheel/source and container archives, and attaches checksums as workflow
+artifacts. It does not publish a package or push a registry image automatically.
+Only tag a release after all applicable gates above pass. Keep the previous image,
+config and database backup for rollback; schema rollback is not implied by an image rollback.
+
+## Extension boundary
+
+The core remains MIT. Reader, extractor, detector and API/storage interfaces can
+support future separately packaged components without placing optional business
+features in the packet-processing loop. No commercial licence or ownership policy
+has been introduced. Passive behavior remains a core invariant, not a paid switch.
+
+## Platform references
+
+- [Linux packet sockets and CAP_NET_RAW](https://man7.org/linux/man-pages/man7/packet.7.html)
+- [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)
+
+AF_PACKET is a Linux receive/send primitive; UniShield exposes only reception.
+Hardware/OS isolation is required to enforce a physical one-way boundary.

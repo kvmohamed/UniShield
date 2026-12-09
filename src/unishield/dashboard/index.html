@@ -29,6 +29,8 @@ header .sub { color: var(--muted); font-size: 12px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .dot.ok { background: var(--ok); } .dot.run { background: var(--accent); } .dot.bad { background: var(--critical); }
 .spacer { flex: 1; }
+#hdr-run { white-space: normal; overflow-wrap: anywhere; }
+header > * { min-width: 0; }
 .notice { margin: 0; padding: 8px 20px; font-size: 12.5px; background: var(--panel-2);
   border-bottom: 1px solid var(--border); color: var(--muted); }
 .notice strong { color: var(--text); }
@@ -158,6 +160,7 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
     <div class="msg" id="run-msg" role="status"></div>
   </div>
   <div class="grid kpis" id="kpis"></div>
+  <p class="muted" id="display-latency">Browser display timing: waiting for new alerts.</p>
   <div class="grid two" style="margin-top:14px">
     <div class="card"><h2>Alerts by threat class</h2><div class="bars" id="by-class"></div></div>
     <div class="card"><h2>Alerts by severity</h2><div class="bars" id="by-severity"></div></div>
@@ -323,6 +326,32 @@ const SCENARIOS = ["mixed", "ddos_syn", "ddos_udp", "port_scan", "host_sweep", "
   "exfil_episodes", "dga", "dns_tunnel", "encrypted_anomaly", "benign_hard"];
 const PAGE = 25;
 const state = { tab: "overview", offset: 0, total: 0, selected: null, running: false, lastAlertCount: -1 };
+const displayOpenedAt = Date.now();
+const displaySamples = new Map();
+function measureDisplayed(alerts) {
+  // Two frames ensure the rows have had a paint opportunity. This measures
+  // first display on this page, not detector evidence accumulation time.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (document.visibilityState !== "visible") return;
+    const displayedAt = Date.now();
+    alerts.forEach(a => {
+      const closed = Date.parse(a.window_closed_at), stored = Date.parse(a.stored_at);
+      if (displaySamples.has(a.alert_id) || !Number.isFinite(closed) ||
+          !Number.isFinite(stored) || closed < displayOpenedAt || stored > displayedAt) return;
+      displaySamples.set(a.alert_id, { alert_id: a.alert_id, window_closed_at: a.window_closed_at,
+        stored_at: a.stored_at, displayed_at: new Date(displayedAt).toISOString(),
+        close_to_display_ms: displayedAt - closed, stored_to_display_ms: displayedAt - stored });
+      if (displaySamples.size > 1000) displaySamples.delete(displaySamples.keys().next().value);
+    });
+    const values = [...displaySamples.values()].map(s => s.close_to_display_ms).sort((a,b) => a-b);
+    const node = $("display-latency");
+    node.dataset.samples = JSON.stringify([...displaySamples.values()]);
+    if (values.length) {
+      const pct = p => values[Math.min(Math.floor(values.length*p), values.length-1)].toFixed(1);
+      node.textContent = `Window close → browser display: P50 ${pct(.5)} / P95 ${pct(.95)} / P99 ${pct(.99)} ms (${values.length} new alerts, latest 1,000). Includes polling; requires synchronized server/browser clocks. Hidden tabs and historical alerts excluded.`;
+    }
+  }));
+}
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props, ...children) {
@@ -462,6 +491,9 @@ $("btn-replay").addEventListener("click", () => {
 });
 $("btn-stop").addEventListener("click", () => adminAction("Stop", "/replay/stop"));
 $("btn-live-netflow").addEventListener("click", () => adminAction("Listen", "/live/netflow/start"));
+const captureButton = el("button", {text: "Start interface capture", title: "Configured Linux mirror/TAP interface; receive only"});
+$("btn-live-netflow").after(captureButton);
+captureButton.addEventListener("click", () => adminAction("Capture", "/live/capture/start"));
 $("btn-live-zeek").addEventListener("click", () => {
   const d = $("live-zeek-dir").value.trim();
   if (!d) { message("Enter a Zeek log directory under the data directory", true); return; }
@@ -473,7 +505,7 @@ async function loadLive() {
   try {
     const { body: s } = await api("/live/status");
     if (!s.live) { box.hidden = true; return; }
-    const where = s.listening ? "listening on " + s.listening : "following " + s.following;
+    const where = s.interface ? "receiving on " + s.interface : s.listening ? "listening on " + s.listening : "following " + s.following;
     const parts = [(s.running ? "Live: " : "Live input stopped: ") + where, fmtNum(s.records) + " records"];
     if (s.datagrams !== undefined) parts.push(fmtNum(s.datagrams) + " datagrams",
       fmtNum(s.lost_records + s.lost_datagrams) + " lost in transit",
@@ -560,7 +592,7 @@ async function loadOverview() {
     ["Critical / high", fmtNum((sev.CRITICAL || 0) + (sev.HIGH || 0))],
     ["Records processed", fmtNum(metrics.total_records_ingested)],
     ["Throughput (rec/s)", fmtNum(metrics.records_per_second, 0)],
-    ["Record latency p95", fmtNum(metrics.latency_p95_ms, 3) + " ms"],
+    ["Window close → storage P95", metrics.alert_storage_p95_ms == null ? "No samples" : fmtNum(metrics.alert_storage_p95_ms, 3) + " ms"],
     ["Dropped records", fmtNum(metrics.dropped_records)],
     ["Process memory", fmtNum(metrics.memory_mb, 0) + " MB"],
   ];
@@ -570,6 +602,7 @@ async function loadOverview() {
   const tb = clear($("recent"));
   if (!recent.length) tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "No alerts yet — run a demo or analyse a file." })));
   recent.forEach((a) => tb.append(alertRow(a)));
+  measureDisplayed(recent);
 }
 
 async function loadFeed() {
@@ -585,6 +618,7 @@ async function loadFeed() {
     body.forEach((a) => { const tr = alertRow(a, showDetail);
       tr.append(el("td", { text: (verdicts[a.alert_id] ? VERDICTS[verdicts[a.alert_id]] : "–") + (a.suppressed_by ? " · suppressed" : "") }));
       tb.append(tr); });
+    measureDisplayed(body);
     $("page-info").textContent = state.total ? `${state.offset + 1}–${Math.min(state.offset + PAGE, state.total)} of ${fmtNum(state.total)}` : "";
     $("pg-prev").disabled = state.offset === 0; $("pg-next").disabled = state.offset + PAGE >= state.total;
   } catch (e) { clear($("feed")).append(el("tr", {}, el("td", { colspan: 6, class: "empty", text: e.message }))); }
@@ -776,7 +810,8 @@ async function loadBenchmark() {
   }
   const lm = clear($("live-metrics"));
   [["Records ingested", fmtNum(m.total_records_ingested)], ["Alerts", fmtNum(m.total_alerts_generated)],
-   ["Throughput", fmtNum(m.records_per_second, 0) + " rec/s"], ["Latency p50 / p95 / p99", `${fmtNum(m.latency_p50_ms, 3)} / ${fmtNum(m.latency_p95_ms, 3)} / ${fmtNum(m.latency_p99_ms, 3)} ms`],
+   ["Throughput", fmtNum(m.records_per_second, 0) + " rec/s"], ["Record processing P50 / P95 / P99 (excludes window wait)", `${fmtNum(m.latency_p50_ms, 3)} / ${fmtNum(m.latency_p95_ms, 3)} / ${fmtNum(m.latency_p99_ms, 3)} ms`],
+   ["Window close → storage P50 / P95 / P99", m.alert_storage_samples ? `${fmtNum(m.alert_storage_p50_ms, 3)} / ${fmtNum(m.alert_storage_p95_ms, 3)} / ${fmtNum(m.alert_storage_p99_ms, 3)} ms (${m.alert_storage_samples} samples)` : "No stored-alert samples"],
    ["Windows analysed", fmtNum(m.active_windows)], ["Window / slide", `${m.window_size_sec} s / ${m.slide_interval_sec} s`],
    ["CPU (API process)", fmtNum(m.cpu_percent, 1) + " %"], ["Memory (RSS)", fmtNum(m.memory_mb, 0) + " MB"],
    ["Dropped / malformed", `${fmtNum(m.dropped_records)} / ${fmtNum(m.malformed_records)}`]].forEach(([k, v]) => lm.append(el("dt", { text: k }), el("dd", { class: "mono", text: v })));
@@ -1007,7 +1042,8 @@ async function poll() {
     $("hdr-mode").textContent = "mode: " + (status.detection_mode || "rules");
     if (isAdmin()) await loadLive();
     const dataTab = state.tab !== "admin" && state.tab !== "account";
-    if (dataTab && (state.running || status.alerts_generated !== state.lastAlertCount)) {
+    if (dataTab && (state.running || status.run_id !== state.lastRunId || status.alerts_generated !== state.lastAlertCount)) {
+      state.lastRunId = status.run_id;
       state.lastAlertCount = status.alerts_generated;
       await refreshTab();
     }

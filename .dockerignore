@@ -22,3 +22,8 @@ reports
 notebooks
 tests
 docs
+audit-output-*/
+.claude/
+.codex/
+C%3A/
+D%3A/

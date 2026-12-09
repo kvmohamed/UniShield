@@ -1,22 +1,7 @@
-"""
-UniShield — Output service
+"""Local file export service with a bounded worker queue.
 
-Delivers stored alerts to the configured analyst-side outputs without
-slowing detection: the pipeline thread only puts alerts on a bounded queue
-(``outbound.queue_size``; alerts beyond it are counted as dropped, never
-blocking), and one worker thread
-
-    1. groups recent alerts into incidents (new or changed ones),
-    2. appends alerts/incidents to the continuous export files,
-    3. forwards them to each syslog destination,
-    4. offers alerts to the email/webhook channels and sends any message
-       their rate limits allow (single alerts or digests).
-
-With every output off (the default) the service is inactive and starts no
-thread. ``status()`` reports configuration and counters without secrets
-(webhook URLs are reduced to scheme, host and port).
-"""
-
+Network delivery settings are permanently rejected before worker creation.
+Legacy formatting/channel types remain importable, but no transport can send."""
 from __future__ import annotations
 
 import logging
@@ -40,6 +25,9 @@ _TICK_SEC = 1.0
 
 class OutputService:
     def __init__(self, config, clock: Callable[[], float] = time.monotonic):
+        from unishield.export.policy import validate_outbound
+
+        validate_outbound(config)  # Reject configs mutated after initial validation too.
         self.config = config
         out, exp = config.outbound, config.export
         self.files: Optional[ContinuousFileExporter] = None

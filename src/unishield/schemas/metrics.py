@@ -38,6 +38,12 @@ class PipelineMetrics(BaseModel):
     latency_p95_ms: float = Field(default=0.0, ge=0.0)
     latency_p99_ms: float = Field(default=0.0, ge=0.0)
     latency_avg_ms: float = Field(default=0.0, ge=0.0)
+    # Record-processing values above exclude time waiting for a window.
+    # These values measure closed window -> persisted alert; None means no sample.
+    alert_storage_samples: int = Field(default=0, ge=0)
+    alert_storage_p50_ms: Optional[float] = Field(default=None, ge=0)
+    alert_storage_p95_ms: Optional[float] = Field(default=None, ge=0)
+    alert_storage_p99_ms: Optional[float] = Field(default=None, ge=0)
 
     # --- Resource usage ---
     cpu_percent: float = Field(default=0.0, ge=0.0)
@@ -92,6 +98,7 @@ class HealthStatus(BaseModel):
     )
 
     auth_mode: str = Field(default="accounts", description="accounts | open (lab only)")
+    outbound_delivery_enabled: bool = Field(default=False, description="Network delivery is permanently disabled")
     tls: bool = Field(default=False, description="UniShield itself serves HTTPS (tls.certfile)")
 
     # Component status

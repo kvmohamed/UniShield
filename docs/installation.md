@@ -1,0 +1,119 @@
+# Linux installation
+
+Use a Linux host or VM with Docker Engine and the Compose plugin. Direct interface
+capture needs the mirror NIC available inside that host/VM. Docker Desktop's NAT
+adapter is not a substitute for physical mirror access. The capture override
+requires Compose 2.24.4+ for `!reset`.
+
+## Standard deployment
+
+From the repository root:
+
+```bash
+docker compose version
+docker compose config --quiet
+docker compose build
+docker compose run --rm api unishield-admin user create admin --role admin
+docker compose up -d --wait
+docker compose ps
+docker compose logs --tail=100 api
+```
+
+The account command prompts for a password of at least 12 characters. There are
+no default accounts. Open http://127.0.0.1:8000/dashboard and sign in. The API is
+published only on loopback. Use an SSH tunnel or a TLS reverse proxy for remote
+analysts; do not transmit credentials over untrusted plain HTTP.
+
+Place captures under `./data` and enter their container path in the dashboard,
+for example `/app/data/example.pcap`. Inputs and configs are read-only mounts.
+For a first replay, the repository includes the synthetic scan sample at
+`./data/samples/attack_portscan.pcap`. Select
+`/app/data/samples/attack_portscan.pcap` in the dashboard and confirm a
+`PORT_SCAN` alert. The sample contains no real site traffic.
+Set `network.home_networks` to the actual monitored subnets before interpreting
+direction. SQLite, exports and logs use persistent named volumes.
+
+Read `/health` JSON as well as container status: missing administrator/model or
+failed analysis is degraded; database failure is unhealthy (HTTP 503).
+Docker logs rotate at 10 MB with three files retained.
+
+## Live flow exports and Zeek
+
+The default UDP collector binds container loopback. For external exporters, set
+`live.netflow_bind: 0.0.0.0`, restrict `live.allowed_exporters`, and add an override:
+
+```yaml
+services:
+  api:
+    ports:
+      - "RECEIVER_IP:2055:2055/udp"
+```
+
+Replace RECEIVER_IP with the intended host receive address. Start the listener
+from the dashboard. UDP flow export receives no acknowledgements; watch template,
+malformed and loss counters. Exporter timeouts and allowed lateness add delay.
+
+For Zeek, mount the sensor's log directory beneath `/app/data` read-only and select
+Follow Zeek logs. Rotation is supported. Zeek is an external sensor; UniShield
+does not install or launch it.
+
+## Direct mirrored-interface capture
+
+Use a dedicated Linux mirror/TAP NIC with no IPv4/IPv6 address, DHCP client,
+IPv6 autoconfiguration, route, or application service attached. Provision it
+through host administration. UniShield does not reconfigure interfaces, probe
+hosts, or execute firewall commands. Application code cannot create a physical
+data diode; use hardware isolation where one-way enforcement is required.
+
+Set `UNISHIELD_CAPTURE_INTERFACE=mirror0` in `.env`, replacing the example name:
+
+```bash
+docker compose -f docker-compose.yml -f compose.capture.yml config --quiet
+docker compose -f docker-compose.yml -f compose.capture.yml up -d --build --wait
+```
+
+Sign in and select **Start interface capture**. The ordinary Stop button stops
+it. Addressed interfaces are rejected; locally outgoing frames are ignored.
+Idle ticks release sessions and close windows when input is quiet.
+
+The override uses host networking and CAP_NET_RAW, not privileged mode or
+NET_ADMIN. It runs as UID 0 with other capabilities dropped, a read-only root
+filesystem and no-new-privileges. This is a deliberate privileged reception mode;
+the standard replay deployment remains non-root. The API stays on host loopback.
+Prefer a dedicated sensor host rather than a production application server.
+
+The reader has simulated-socket tests and an opt-in isolated-veth Linux CI test.
+Verify on your Linux NIC before claiming physical capture works on your deployment.
+Current reader counters cover received frames, skipped frames and decode errors;
+they do not measure kernel/NIC packet drops. Monitor host interface/drop statistics
+alongside UniShield, and do not interpret received-frame counts as lossless capture.
+
+## Smoke check
+
+With an administrator service token in `UNISHIELD_ADMIN_API_KEY`:
+
+```bash
+python3 scripts/smoke_deployment.py
+# On a test deployment, add synthetic benign, beacon and scan runs:
+python3 scripts/smoke_deployment.py --exercise-demo
+```
+
+The optional test adds alerts without clearing existing data. The script accepts
+only loopback IP URLs and ignores proxy environment variables. It checks health,
+authentication, dashboard delivery, and expected detection classes.
+
+## Offline installation
+
+Build while dependencies are available, then save the image:
+
+```bash
+docker save unishield:0.1.0 -o unishield-0.1.0.tar
+```
+
+Transfer the image, Compose files and configs through your approved mechanism.
+On the target use `docker load -i unishield-0.1.0.tar`, create the administrator,
+then `docker compose up -d --no-build --wait`. Dependencies must already exist;
+offline startup does not download datasets, models or threat feeds.
+
+Ordinary `docker compose down` preserves data. **Do not use `down -v` unless the
+installation is disposable: it deletes persistent volumes.**

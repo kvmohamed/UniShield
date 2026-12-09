@@ -191,6 +191,19 @@ def test_health_reports_database(api_client):
     assert body["components"]["storage"] == "connected"
 
 
+def test_storage_latency_is_measured_and_resets_for_benign_replay(api_client):
+    client, _ = api_client
+    assert client.get("/metrics").json()["alert_storage_p95_ms"] is None
+    client.post("/replay/demo", params={"scenario": "port_scan", "wait": True})
+    metrics = client.get("/metrics").json()
+    assert metrics["alert_storage_samples"] > 0
+    assert 0 <= metrics["alert_storage_p50_ms"] <= metrics["alert_storage_p95_ms"] <= metrics["alert_storage_p99_ms"]
+    client.post("/replay/demo", params={"scenario": "benign_hard", "wait": True})
+    metrics = client.get("/metrics").json()
+    assert metrics["alert_storage_samples"] == 0
+    assert metrics["alert_storage_p95_ms"] is None
+
+
 def test_metrics_include_process_and_traffic(api_client):
     client, _ = api_client
     client.post("/replay/demo", params={"scenario": "ddos_syn", "wait": True})

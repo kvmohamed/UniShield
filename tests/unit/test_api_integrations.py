@@ -9,7 +9,9 @@ from unishield.data.sample_generator import C2_SERVER
 
 
 def _demo(client, scenario="beacon_30s"):
-    body = client.post("/replay/demo", params={"scenario": scenario, "seed": 1, "wait": True}).json()
+    body = client.post(
+        "/replay/demo", params={"scenario": scenario, "seed": 1, "wait": True}
+    ).json()
     assert body["status"] == "completed", body
     return body
 
@@ -17,13 +19,19 @@ def _demo(client, scenario="beacon_30s"):
 def test_intel_import_status_and_detection(api_client):
     client, _ = api_client
     feed = f"indicator,type,label\n{C2_SERVER},ip,QakBot C2\nbad[.]example,domain,phishing\nhttp://x/,url,no\n"
-    r = client.post("/intel/import", params={"source": "feodo", "filename": "feodo.csv"}, content=feed)
+    r = client.post(
+        "/intel/import", params={"source": "feodo", "filename": "feodo.csv"}, content=feed
+    )
     assert r.status_code == 200, r.text
     summary = r.json()
     assert summary["accepted"] == 2 and summary["rejected"] == 1 and summary["format"] == "csv"
 
     status = client.get("/intel/status").json()
-    assert status["active_total"] == 2 and status["sources"][0]["source"] == "feodo" and status["enabled"]
+    assert (
+        status["active_total"] == 2
+        and status["sources"][0]["source"] == "feodo"
+        and status["enabled"]
+    )
 
     _demo(client)
     alerts = client.get("/alerts", params={"threat_class": "INTEL_MATCH"}).json()
@@ -39,10 +47,15 @@ def test_intel_import_status_and_detection(api_client):
 def test_intel_import_rejects_bad_requests(api_client):
     client, _ = api_client
     assert client.post("/intel/import", params={"source": "x"}, content=b"").status_code == 400
-    assert client.post("/intel/import", params={"source": "../x"}, content=b"198.51.100.1").status_code == 422
+    assert (
+        client.post("/intel/import", params={"source": "../x"}, content=b"198.51.100.1").status_code
+        == 422
+    )
     r = client.post("/intel/import", params={"source": "x", "format": "stix"}, content=b"{not json")
     assert r.status_code == 400 and "JSON" in r.json()["detail"]
-    r = client.post("/intel/import", params={"source": "x", "expires": "soon"}, content=b"198.51.100.1")
+    r = client.post(
+        "/intel/import", params={"source": "x", "expires": "soon"}, content=b"198.51.100.1"
+    )
     assert r.status_code == 400 and "expiry" in r.json()["detail"]
 
 
@@ -82,25 +95,15 @@ def test_output_and_architecture_status_without_outputs(api_client):
     assert "intel_detector" in {d["name"] for d in arch["detectors"]}
 
 
-def test_replayed_alerts_reach_syslog_and_continuous_export(api_client, monkeypatch, tmp_path):
-    """Alerts stored by a replay are handed to the output service (syslog to a loopback receiver)."""
-    from unishield.config import SyslogDestination, get_config
-    from unishield.evaluation.receivers import UdpSyslogReceiver
+def test_replayed_alerts_reach_local_continuous_export(api_client, monkeypatch, tmp_path):
+    from unishield.config import get_config
 
     client, _ = api_client
-    cfg = get_config()
-    with UdpSyslogReceiver() as rx:
-        monkeypatch.setattr(cfg.export, "continuous", True)
-        monkeypatch.setattr(cfg.outbound, "allowed_destinations", ["127.0.0.1"])
-        monkeypatch.setattr(cfg.outbound.syslog, "enabled", True)
-        monkeypatch.setattr(cfg.outbound.syslog, "destinations",
-                            [SyslogDestination(name="siem", host="127.0.0.1", port=rx.port)])
-        body = _demo(client, "port_scan")
-        ctx = client.app.state.ctx
-        assert ctx.outputs.drain(10)
-        status = client.get("/outputs/status").json()
-        assert status["active"] and status["queue"]["processed"] == body["alerts_count"]
-        assert status["syslog"]["destinations"][0]["sent"] >= body["alerts_count"]
-        assert len(rx.messages) >= body["alerts_count"]
+    monkeypatch.setattr(get_config().export, "continuous", True)
+    body = _demo(client, "port_scan")
+    assert client.app.state.ctx.outputs.drain(10)
+    status = client.get("/outputs/status").json()
+    assert status["queue"]["processed"] == body["alerts_count"]
+    assert status["syslog"]["destinations"] == []
     lines = (tmp_path / "exports" / "alerts.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == body["alerts_count"] and json.loads(lines[0])["run_id"] == body["run_id"]

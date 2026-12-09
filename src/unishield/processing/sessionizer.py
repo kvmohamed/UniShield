@@ -149,7 +149,20 @@ class Sessionizer:
 
     def process(self, packets: Iterable[NormalisedFlow]) -> Iterator[NormalisedFlow]:
         """Sessionize a packet stream; yields flows in start-time order, then flushes."""
+        from unishield.ingest.base import ClockTick
+
         for packet in packets:
+            if isinstance(packet, ClockTick):
+                if packet.event_time is not None:
+                    now = max(packet.event_time, self._now) if self._now else packet.event_time
+                    self._now = now
+                    self._sweep(now)
+                    watermark = now - self.release_lag
+                    yield from self._release(watermark)
+                    yield ClockTick(watermark)
+                else:
+                    yield packet
+                continue
             yield from self.add(packet)
         yield from self.flush()
 
