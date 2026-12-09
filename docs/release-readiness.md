@@ -74,6 +74,14 @@ isolated peer. Its evidence recorded 100 attempts across 100 destination ports.
 This is a virtual-interface end-to-end result, not physical mirror/TAP proof.
 The user then switched back to the standard Compose mode; a dashboard screenshot
 showed both the original PCAP alert and the live-capture alert still in the feed.
+On commit `1f70c2f`, the normal Compose deployment rebuilt and reported healthy;
+the temporary capture interfaces were removed. A live SQLite online backup passed
+`PRAGMA integrity_check`, and an in-memory restore contained both alert IDs. The
+database was then staged in the persistent state volume, copied to Kali at
+`~/unishield-backups/unishield-test.db`, and the copied file passed its own
+integrity check with the same two alerts. A first attempt to copy from `/tmp`
+failed after the temporary file disappeared; the persistent-volume copy succeeded.
+This verifies backup creation and content, not a full service restore.
 
 [GitHub Actions run 48381605262](https://github.com/kvmohamed/UniShield/actions/runs/48381605262)
 passed all six jobs on `7ed35de`: Linux and Windows tests, authenticated Compose
@@ -84,12 +92,16 @@ The follow-up [CI run 48389744553](https://github.com/kvmohamed/UniShield/action
 passed all six jobs on `565dafb`; its Compose job switched existing volumes into
 capture mode, opened the packet socket, and switched back to normal mode with
 alert data intact.
+[CI run 48392345798](https://github.com/kvmohamed/UniShield/actions/runs/48392345798)
+reported success on `1f70c2f` after the host-scan refinement.
 
 ## Release gates still open
 
 1. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
-2. Exercise backup/restore and an extended sustained run on deployment hardware.
+2. Test a full restore into a separate deployment and run an extended sustained
+   test on deployment hardware. Kali backup creation and copied-file verification
+   passed; service-level restore remains untested.
 3. Verify operating thresholds and loss counters using authorized site traffic.
    The synthetic host-scan noise was reproduced and fixed locally, but real-traffic
    false positives and missed detections still need measurement.

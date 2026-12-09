@@ -44,6 +44,31 @@ down preserve them. Stop the service before copying the entire database volume
 with your backup tool. Protect backups: they contain network metadata and accounts.
 Test restore in a separate installation, never over a running database.
 
+For a running Compose installation, make a consistent SQLite backup through the
+online backup API, then copy it to the host. The staging file belongs in the
+persistent state volume: `/tmp` is a tmpfs and disappears if Compose recreates
+the container. Run from the repository root:
+
+```bash
+sudo docker compose exec -T api python - <<'PY'
+import sqlite3
+source = sqlite3.connect('/app/state/unishield.db')
+destination = sqlite3.connect('/app/state/unishield-backup.db')
+source.backup(destination)
+source.close()
+assert destination.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+destination.close()
+PY
+mkdir -p ~/unishield-backups
+sudo docker cp unishield-api:/app/state/unishield-backup.db ~/unishield-backups/unishield.db
+sudo chmod 600 ~/unishield-backups/unishield.db
+sudo python3 -c "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'; db.close()" "$HOME/unishield-backups/unishield.db"
+sudo docker compose exec -T api rm /app/state/unishield-backup.db
+```
+
+Keep a protected copy away from the host. Test a full restore in a separate
+installation before relying on the backup for recovery.
+
 Before upgrading, retain the previous image, configuration and database backup.
 Review schema changes, install the new image, check health, sign in, and replay a
 small known capture. Migrations run automatically by default. An older image alone
