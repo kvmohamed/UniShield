@@ -38,6 +38,18 @@ jobs:
           UNISHIELD_CAPTURE_INTERFACE=us-test0 docker compose -f docker-compose.yml -f compose.capture.yml exec -T api python -c "from unishield.ingest.capture import InterfaceCaptureReader; r=InterfaceCaptureReader('us-test0'); r.open(); r.close()"
           docker compose up -d --wait --wait-timeout 90
           docker compose exec -T api python -c "from unishield.storage import AlertRepository; from unishield.config import get_config; assert AlertRepository.from_url(get_config().database.url).count() >= 2"
+      - name: Backup and isolated service restore
+        run: |
+          docker compose exec -T api python - <<'PY'
+          import sqlite3
+          source = sqlite3.connect('/app/state/unishield.db')
+          destination = sqlite3.connect('/app/state/ci-backup.db')
+          source.backup(destination)
+          source.close()
+          destination.close()
+          PY
+          docker cp unishield-api:/app/state/ci-backup.db "$RUNNER_TEMP/unishield-ci-backup.db"
+          bash scripts/verify_compose_restore.sh "$RUNNER_TEMP/unishield-ci-backup.db"
       - name: Container logs
         if: always()
         run: docker compose logs --no-color

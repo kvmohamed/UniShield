@@ -68,6 +68,15 @@ sudo docker compose exec -T api rm /app/state/unishield-backup.db
 
 Keep a protected copy away from the host. Test a full restore in a separate
 installation before relying on the backup for recovery.
+For a disposable local restore check, the repository includes:
+
+```bash
+sudo bash scripts/verify_compose_restore.sh "$HOME/unishield-backups/unishield.db"
+```
+
+This starts a separate Compose project on host loopback port 18000, checks its
+database health and alert count, then removes that test project's containers and
+volumes. It does not alter the normal deployment or the source backup file.
 
 Before upgrading, retain the previous image, configuration and database backup.
 Review schema changes, install the new image, check health, sign in, and replay a
