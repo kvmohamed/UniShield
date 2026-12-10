@@ -20,13 +20,16 @@
   preserving per-pair limits, alert behavior and the JSON snapshot format.
 - Align dashboard, API architecture and operations docs with local-only output;
   show integer chart ticks when alert or flow counts are small.
+- Extend the authenticated Compose smoke check to benign traffic and all four
+  MVP detector scenarios, querying alerts by the run that produced them.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and
 isolated restore have been exercised. The 30-minute synthetic soak processed
 1,802,704 records with zero errors but rising RSS and 42 benign INFO alerts.
 The repeat 30-minute Kali soak on `0e0c673` still ended at 405.5 MB RSS; the
-one-off history change was insufficient. A further packed-history change has
-shorter local profiling only. Physical-interface execution, longer memory
+one-off history change was insufficient. The packed-history version on
+`273184f` reduced final RSS to 290.7 MB in the same Kali run, though it was
+still rising. Physical-interface execution, longer memory
 validation, current-change CI and real-traffic evaluation remain open.
 The core licence remains MIT. This is not a published release.

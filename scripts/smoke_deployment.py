@@ -11,7 +11,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8000")
-    parser.add_argument("--exercise-demo", action="store_true", help="Add benign, beacon and scan test runs; does not clear existing alerts")
+    parser.add_argument("--exercise-demo", action="store_true", help="Add benign and four MVP detector runs; does not clear existing alerts")
     args = parser.parse_args()
     address = urlsplit(args.url)
     if address.scheme != "http" or address.username or address.password or not ipaddress.ip_address(address.hostname).is_loopback:
@@ -39,12 +39,21 @@ def main():
     assert b"UniShield" in call("/dashboard", auth=False)
     report = {"health": health["status"], "authentication": "enforced", "dashboard": "served", "runs": []}
     if args.exercise_demo:
-        for scenario, expected in [("benign_hard", None), ("beacon_30s", "C2_BEACONING"), ("port_scan", "PORT_SCAN")]:
+        for scenario, expected in [
+            ("benign_hard", None),
+            ("ddos_syn", "SYN_FLOOD"),
+            ("port_scan", "PORT_SCAN"),
+            ("beacon_30s", "C2_BEACONING"),
+            ("exfil_episodes", "DATA_EXFILTRATION"),
+        ]:
             run = call("/replay/demo?" + urlencode(dict(scenario=scenario, wait="true", clear="false")), "POST")
             assert run["status"] == "completed", run
-            alerts = call("/alerts?limit=1000")
-            classes = sorted({a["threat_class"] for a in alerts if a.get("run_id") == run["run_id"]})
-            assert expected in classes if expected else not classes, (scenario, classes)
+            alerts = call("/alerts?" + urlencode(dict(limit=1000, run_id=run["run_id"])))
+            classes = sorted({a["threat_class"] for a in alerts})
+            if expected:
+                assert expected in classes, (scenario, classes)
+            else:
+                assert not classes, (scenario, classes)
             report["runs"].append({"scenario": scenario, "classes": classes, "run_id": run["run_id"]})
         report["metrics"] = call("/metrics")
     print(json.dumps(report, indent=2))

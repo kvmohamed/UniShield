@@ -147,12 +147,23 @@ The packed-history local suite passed with 989 tests, six skipped and six
 performance tests deselected; the six performance tests passed separately.
 The passive verifier again recorded zero outbound transport operations.
 
+On `273184f`, the third 30-minute Kali VM soak processed the same 1,802,704
+records with zero errors. Final RSS was 290.7 MB, down 114.8 MB (28%) from
+`0e0c673`. Second-half RSS slope fell from 338.72 to 160.51 MB/hour; memory
+still rose 38.8 MB during that half, so long-run stability remains unproven.
+Window P95 improved from 2,535 to 1,907 ms, maximum lag from 5.641 to
+3.219 s, and final snapshot time from 2,596.5 to 1,296.3 ms. The run held
+41,932 beacon pairs and 1,130,382 observations at the end. It emitted the
+same 42 benign INFO beacon alerts and had no injected attacks. This is
+repeatable synthetic performance evidence, not a real-traffic accuracy score.
+
 ## Release gates still open
 
 1. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
-2. Repeat a sustained run after the memory change, then run a longer soak on
-   deployment hardware. Investigate the RSS slope and INFO beacon-alert volume.
+2. Run a longer soak on deployment hardware to find whether RSS levels off
+   once beacon histories reach their two-hour horizon. Investigate the
+   remaining RSS slope and INFO beacon-alert volume.
    Kali backup creation, copied-file verification and an isolated Compose
    service restore passed.
 3. Verify operating thresholds and loss counters using authorized site traffic.
