@@ -92,9 +92,9 @@ verdict, "Suggested response (manual)" shows the playbook for the alert.
 ## Talking points
 
 - Detection is metadata only; TLS is never decrypted.
-- Nothing goes back into the monitored network. Optional exports, syslog,
-  email and webhooks reach only allow-listed analyst-side destinations, and
-  the passive-mode report shows the refused probes.
+- Nothing goes back into the monitored network. Local file exports are
+  available; outbound email, webhook, and syslog delivery are permanently
+  rejected. The passive-mode report checks this boundary.
 - Rule confidences are scores; only the ML detector reports calibrated
   probabilities.
 - Every number in the reports is produced by the scripts on the machine that

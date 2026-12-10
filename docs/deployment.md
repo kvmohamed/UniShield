@@ -1,67 +1,43 @@
 # UniShield — Deployment and Operations
 
-> Current behavior: Network-delivery instructions in historical versions are retired. Email, webhook and syslog delivery now fail configuration validation. Use local exports.
-> See [installation](installation.md) and [administration](administration.md) for supported operation.
+This guide covers source and service deployments and advanced configuration.
+For the supported Linux Docker Compose path, start with
+[installation](installation.md) and [administration](administration.md).
 
-How to place UniShield, run it as a service and operate it: network
-placement, install, accounts, HTTPS, analyst-side outputs and threat
-intelligence, health, the audit log, the database (migrations, retention,
-backups) and upgrades. The threat model behind these choices is in
-[threat_model.md](threat_model.md).
-
-UniShield runs on the **receiving side** of a data diode. It reads copies of
-monitored traffic (capture files, Zeek logs, flow exports) that the diode
-delivers, and reports to analysts who work on a **separate analyst network**.
-It never sends anything into the monitored network: there is no path back
-through the diode, and the software has no probing, blocking, decryption or
-response capability.
+UniShield reads local captures, Zeek logs, flow exports or an addressless Linux
+mirror/TAP interface. It analyses traffic and stores alerts locally. It does
+not probe, block, decrypt or initiate email, webhook or syslog delivery.
+Application code does not enforce a physical one-way link; use appropriate
+network hardware if that is a deployment requirement.
 
 ```
-  monitored network ──► data diode ──► UniShield host ──► analyst network
-  (home_networks)       (one way)      reads files/logs     SIEM (syslog), mail relay,
-                                       detects, stores      webhook receiver, analysts'
-                                       │                    browsers (dashboard/API),
-                                       └─ export files ───► file collectors
+  monitored devices ──► mirror/TAP or files ──► UniShield
+                                               ├─► local database and exports
+                                               └─► authenticated API replies to analysts
 ```
-
-Outbound traffic from UniShield is optional and goes only to analyst-side
-systems the operator lists. Nothing is fetched from the internet: threat
-intelligence is imported from files you bring across yourself.
 
 ## 1. Network placement and firewalling
 
-- Put the UniShield host on the analyst side. Feed it from the diode through
-  a directory it can read (`paths.data_dir`, `ingest.allowed_dirs`).
-- Inbound to UniShield: the API/dashboard port (default `127.0.0.1:8000`,
-  or 443 on a reverse proxy) from analysts' machines only, over HTTPS
-  (section 6), with accounts enabled (section 5).
-- Live flow exports (optional): allow UDP to `live.netflow_port` (default
-  2055) only from the exporters, typically the receiving side of the diode,
-  and list them in `live.allowed_exporters`. The collector only receives;
-  nothing is sent back, so no return path is needed.
-- Outbound from UniShield: allow, at the host or network firewall, only the
-  destinations you also put in `outbound.allowed_destinations` (SIEM syslog
-  port, SMTP relay, webhook receiver). Deny everything else, and in
-  particular every address of the monitored network. The firewall and
-  UniShield's own policy are independent layers.
+- Keep a capture interface dedicated and without IPv4/IPv6 addresses, DHCP,
+  routes or application services. The interface reader rejects addressed NICs.
+- Bind the API to loopback by default. For remote analysts, use HTTPS behind a
+  reverse proxy or built-in TLS, with named accounts and restricted access.
+- For flow exporters, allow UDP only from listed exporters to the configured
+  listener. The collector receives datagrams without replying.
+- Use SQLite to keep the database local. Optional PostgreSQL requires a
+  database connection and lies outside the strict zero-outbound boundary.
+- Protect local export and backup files as network metadata and account data.
 
 ## 2. Describe the monitored network
 
-`network.home_networks` must list the monitored network's address ranges.
-It drives flow direction and is the deny-list for outbound delivery: any
-destination inside it is refused, and an allow-list entry overlapping it
-stops the configuration from loading.
-
-The default is every private range (RFC 1918 + IPv6 ULA). With that
-default, private analyst-side addresses are refused too, so outbound
-delivery stays off until you narrow `home_networks` to the real monitored
-ranges, for example:
+Set `network.home_networks` to the subnets being monitored. This determines
+whether flows are inbound, outbound or internal and affects detector evidence.
+The default private ranges are a safe starting point for a lab, but production
+thresholds and direction require the site's actual ranges.
 
 ```yaml
 network:
-  home_networks: ["10.20.0.0/16", "fd20::/48"]     # the monitored plant / OT network
-outbound:
-  allowed_destinations: ["192.168.50.10", "siem.analyst.example"]
+  home_networks: ["10.20.0.0/16", "fd20::/48"]
 ```
 
 ## 3. Install
@@ -196,9 +172,8 @@ optional). `/health` and the `system.start` audit entry report whether TLS
 is on. When starting on a non-loopback address without TLS, UniShield logs
 a warning.
 
-This is the TLS of UniShield's own API. Syslog over TLS to an analyst-side
-SIEM is configured per destination (`outbound.syslog.destinations[].tls`,
-section 8).
+This TLS setting secures UniShield's own API. It does not enable outbound
+alert delivery.
 
 ## 7. Run as a service
 
@@ -260,14 +235,14 @@ docker compose run --rm api unishield-admin user create alice --role admin
 ```
 
 The image runs `python -m unishield.main` as an unprivileged user with a
-read-only root filesystem and no capabilities; the database lives in the
-`unishield-state` volume. The port is published on the host's loopback
-only: put a TLS proxy in front for remote access. (The Docker files were not
-built on the development machine; Docker was not installed there.)
+read-only root filesystem and no capabilities in the standard Compose mode;
+the database lives in the `unishield-state` volume. The port is published on
+the host's loopback only: put a TLS proxy in front for remote access. The
+standard Compose deployment and a separate restored deployment were exercised
+on Kali Linux. Direct interface capture uses the documented override and
+requires additional capture privileges.
 
-Export files live in the `unishield-exports` volume (`/app/exports`). Mount
-CA bundles or client certificates for syslog over TLS read-only and point
-the destination's `tls.ca_file` / `tls.cert_file` at them.
+Export files live in the `unishield-exports` volume (`/app/exports`).
 
 ### Graceful shutdown
 
@@ -280,34 +255,16 @@ closes the database. Service managers should allow at least twice
 `shutdown_timeout_sec` (the unit uses 45 s, compose `stop_grace_period:
 45s`).
 
-## 8. Analyst-side outputs
-
-All outputs are off by default (`configs/config.yaml`, `export:` and
-`outbound:` sections).
+## 8. Local exports
 
 | Output | Enable | Notes |
 |---|---|---|
-| On-demand files | always available | `python scripts/export_alerts.py` or `POST /export` (admin) → `<export.directory>/on-demand/` |
-| Continuous files | `export.continuous: true` (`UNISHIELD_EXPORT_CONTINUOUS=true`) | `alerts.jsonl`, `incidents.jsonl`, `unishield.cef`, `unishield.stix.json` in `export.directory`; rotated by size, `backup_count` kept |
-| Syslog | `outbound.syslog.enabled` + destinations | RFC 5424 over UDP, TCP or TLS (port 6514, verify against `tls.ca_file`, optional client certificate); CEF or JSON payload |
-| Email | `outbound.email.enabled` | relay must be allow-listed; password from `UNISHIELD_SMTP_PASSWORD` (name configurable); STARTTLS by default |
-| Webhook | `outbound.webhook.enabled` + destinations | JSON POST; auth headers from environment variables (`headers_from_env`); no redirects or proxies |
+| On-demand files | Always available | `python scripts/export_alerts.py` or `POST /export` (admin) writes under `<export.directory>/on-demand/` |
+| Continuous files | `export.continuous: true` (`UNISHIELD_EXPORT_CONTINUOUS=true`) | Rotating JSONL, CEF and STIX files in `export.directory`; watch dropped and error counts at `GET /outputs/status` |
 
-Notifications go out for alerts at or above `min_severity`, at most one
-message per `min_interval_sec` and `max_per_hour` per channel; alerts in
-between are sent as one digest. Only the listed `fields` leave the host
-(never raw evidence); `redact_ips: true` replaces addresses with
-"redacted". Syslog destinations have their own `redact_ips`.
-
-Delivery runs in a background worker with a bounded queue
-(`outbound.queue_size`); if a destination is slow or down, detection is not
-delayed and overflowing alerts are counted as dropped. Check
-`GET /outputs/status` or the dashboard's architecture tab.
-
-Validation happens twice: when the configuration loads (allow-list against
-`home_networks`, each enabled destination against the allow-list) and before
-every connection (host names are resolved, every address is checked, and the
-connection goes to the checked address).
+Email, webhook and syslog delivery are permanently rejected. Old configs
+enabling them fail validation. Local exports do not leave the installation
+unless an operator separately retrieves the files.
 
 ## 9. Threat intelligence
 
@@ -332,11 +289,9 @@ and are audited.
 
 ## 10. Secrets
 
-The static API key, the TLS key password, the SMTP password and webhook tokens are read from environment
-variables only (`.env` next to the working directory, or the container
-environment). They never appear in the configuration file, logs or status
-endpoints. Webhook URLs are shown as scheme, host and port only, because
-some receivers embed tokens in the path.
+The static API key and TLS key password are read from environment variables
+only (`.env` next to the working directory, or the container environment).
+They do not appear in the configuration file, logs or status endpoints.
 
 Login passwords are stored only as Argon2id hashes, and session ids and
 service tokens only as SHA-256 digests (section 5); `unishield-admin token
@@ -544,9 +499,7 @@ filled in. UniShield executes none of it. The site file adds contacts,
 response-time targets per severity and site steps per class (steps may use
 `{source}`, `{destination}` and `{port}`); it cannot remove built-in
 steps, is validated when the service starts and is read once. Responders
-see the playbook in the alert details, at `GET /alerts/{id}/playbook`, and,
-if a notification channel lists `first_steps` in its `fields`, as the first
-three triage steps in emails and webhooks (redacted with `redact_ips`).
+see the playbook in the alert details and at `GET /alerts/{id}/playbook`.
 
 ## 17. Asset inventory (`configs/assets.yaml`)
 
@@ -742,10 +695,11 @@ to start cold. Records of the window still open at shutdown are not saved
 In Docker, `docker-compose.yml` points `UNISHIELD_STATE_FILE` at the
 `unishield-state` volume; set `UNISHIELD_STATE_ENABLED=true` in `.env`.
 
-Snapshot cost grows with the number of active beacon pairs. On the
-development machine a 5.7 MB snapshot (about 36,000 pairs) took about
-0.4 s to write, during which the pipeline pauses. See `reports/soak_test.md` for
-the measured cost over a long run and choose the interval accordingly.
+Snapshot cost grows with the number of active beacon pairs. The 30-minute
+Kali VM synthetic run produced a 33.5 MB final snapshot that took 2.58 s to
+write, during which the pipeline pauses. Its rising memory use is under
+investigation; choose the interval and memory limit using measurements on
+the intended host. See [release readiness](release-readiness.md).
 
 ## 21. Long runs
 
@@ -757,7 +711,7 @@ record rate before relying on the service:
 
 ```bash
 python scripts/soak_test.py --duration 24h --rate 1000          # traffic time = wall time
-python scripts/soak_test.py --duration 30m --rate 1000 --speedup 8
+python scripts/soak_test.py --duration 30m --rate 1000
 python scripts/soak_test.py --quick                             # 2 minutes
 ```
 
@@ -808,8 +762,8 @@ the same machine (loopback only) to check a deployment end to end.
 - [ ] HTTPS via a proxy (with `forwarded_allow_ips` set to it) or `tls.certfile`
 - [ ] service runs unprivileged; capture directories read-only to it
 - [ ] retention set; backups scheduled and a restore tested
-- [ ] `/health` monitored (503 and `degraded`); audit log reviewed or forwarded
-- [ ] `network.home_networks` lists the monitored ranges; outbound destinations allow-listed and firewalled
+- [ ] `/health` monitored (503 and `degraded`); local audit log reviewed
+- [ ] `network.home_networks` lists the monitored ranges; API and flow-exporter access firewalled
 - [ ] `scripts/verify_passive_mode.py` passes on the installed version
 - [ ] live input (if used): collector bound to the exporter-facing interface, `live.allowed_exporters` set, UDP port firewalled to the exporters
 - [ ] `configs/assets.yaml` reviewed with the owners of the listed hosts.

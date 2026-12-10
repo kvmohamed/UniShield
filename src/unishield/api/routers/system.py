@@ -139,10 +139,9 @@ def architecture(ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
     db_ok = ctx.repository.ping()
     outputs = ctx.outputs.status()
     intel = ctx.intel.status()
-    channels = [d["name"] for d in outputs["syslog"]["destinations"]] + [c["name"] for c in outputs["notifications"]]
     return {
-        "notice": "This system is a passive defensive research prototype. It does not probe, block, "
-                  "decrypt, or send commands to monitored systems.",
+        "notice": "UniShield observes traffic and stores alerts locally. It does not probe, block, "
+                  "decrypt, or deliver alerts to external services.",
         "security": config.security.model_dump(include={"read_only_mode", "no_payload_decryption",
                                                         "no_active_scanning", "no_response_path",
                                                         "anonymize_ips"}),
@@ -167,9 +166,8 @@ def architecture(ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
                        f"(offline imports only)"},
             {"name": "exports", "status": "running" if outputs["files"]["enabled"] else "on demand",
              "detail": f"{', '.join(outputs['files']['formats'])} → {outputs['files']['directory']}"},
-            {"name": "analyst-side outputs", "status": "running" if channels else "disabled",
-             "detail": (f"{', '.join(channels)} → allow-listed analyst destinations only" if channels
-                        else "syslog / email / webhook off; nothing is sent anywhere")},
+            {"name": "outbound delivery", "status": "disabled",
+             "detail": "Email, webhook, and syslog delivery are permanently rejected"},
         ],
         "outputs": outputs,
         "intel": intel,

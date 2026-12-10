@@ -108,6 +108,23 @@ class TestDetection:
 
 
 class TestLongRunMemory:
+    def test_single_observation_promotes_only_when_pair_repeats(self):
+        ext = BeaconingFeatureExtractor()
+        key = ("10.0.1.50", "198.51.100.42", 443)
+        ext.extract([conn(0)])
+        assert isinstance(ext._pairs[key], tuple)
+        ext.extract([conn(30)])
+        assert len(ext._pairs[key]) == 2
+        assert not isinstance(ext._pairs[key], tuple)
+
+        restored = BeaconingFeatureExtractor()
+        restored.load_state_dict(ext.state_dict())
+        assert len(restored._pairs[key]) == 2
+        single = BeaconingFeatureExtractor()
+        single.extract([conn(0)])
+        restored.load_state_dict(single.state_dict())
+        assert isinstance(restored._pairs[key], tuple)
+
     def test_pairs_idle_longer_than_the_history_are_dropped(self):
         ext = BeaconingFeatureExtractor(history_sec=600)
         ext.extract([conn(i, dst=f"203.0.113.{i + 1}") for i in range(20)])

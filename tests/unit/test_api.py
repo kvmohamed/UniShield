@@ -218,7 +218,7 @@ def test_metrics_include_process_and_traffic(api_client):
 def test_architecture_lists_stages_and_notice(api_client):
     client, _ = api_client
     body = client.get("/system/architecture").json()
-    assert "does not probe, block, decrypt, or send commands" in body["notice"]
+    assert "does not probe, block, decrypt, or deliver alerts" in body["notice"]
     assert [s["name"] for s in body["stages"]][:3] == ["ingest", "sessionizer", "windowing"]
     assert any(d["name"] == "encrypted_session_detector" for d in body["detectors"])
     assert body["security"]["read_only_mode"] is True

@@ -102,12 +102,38 @@ reported success on `1f70c2f` after the host-scan refinement.
 [CI run 48394702608](https://github.com/kvmohamed/UniShield/actions/runs/48394702608)
 passed all six jobs on `f13c7e4`, including the isolated Compose restore check.
 
+## Kali synthetic soak and current development checks
+
+The user's 30-minute Kali VM synthetic soak processed 1,802,704 records in
+1,802 seconds (1,000.4 records/s) with zero pipeline errors and 362 closed
+windows. Overall window P95 was 2,005 ms, worst interval P95 was 3,430 ms,
+and maximum lag was 4.576 s. RSS rose from 127.1 to 406.3 MB; the reported
+second-half slope was 355.66 MB/hour. State saved 28 times with no errors;
+the final 33.5 MB snapshot took 2,584 ms. The app container remained healthy.
+These results show throughput at this rate, but do not establish stable memory
+over a longer deployment or on real traffic.
+
+The run emitted 42 `C2_BEACONING` alerts, all downgraded to INFO by the asset
+policy (40 monitoring, two update-server matches). No attacks were injected.
+These are benign-alert volume evidence, not detections or an accuracy score.
+
+In this change, a compact singleton pair-history representation
+reduced RSS from 213.0 to 207.25 MB in a separate 150,000-record local profile.
+That short run is not directly comparable with the Kali 30-minute soak.
+The full local suite passed with 988 tests, six skipped and six performance
+tests deselected. All six performance tests then passed separately. The passive
+verifier scanned 136 modules and exercised 40 runtime paths with zero outbound
+transport operations and eight expected refusals. The dashboard script passed
+`node --check`; browser visual confirmation of the updated UI is still pending.
+
 ## Release gates still open
 
 1. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
-2. Run an extended sustained test on deployment hardware. Kali backup creation,
-   copied-file verification and an isolated Compose service restore passed.
+2. Repeat a sustained run after the memory change, then run a longer soak on
+   deployment hardware. Investigate the RSS slope and INFO beacon-alert volume.
+   Kali backup creation, copied-file verification and an isolated Compose
+   service restore passed.
 3. Verify operating thresholds and loss counters using authorized site traffic.
    The synthetic host-scan noise was reproduced and fixed locally, but real-traffic
    false positives and missed detections still need measurement.

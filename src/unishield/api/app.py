@@ -79,9 +79,9 @@ def create_app(repository: AlertRepository | None = None) -> FastAPI:
         lifespan=lifespan,
         title=f"{__app_name__} API",
         description=(
-            "Passive, read-only cybersecurity monitoring API for unidirectional networks. "
-            "This system is a passive defensive research prototype. It does not probe, block, "
-            "decrypt, or send commands to monitored systems."
+            "Passive network security monitoring API. "
+            "UniShield observes traffic and stores alerts locally. It does not probe, block, "
+            "decrypt, or deliver alerts to external services."
         ),
         version=__version__,
         docs_url="/docs" if docs else None,

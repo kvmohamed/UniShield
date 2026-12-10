@@ -2,16 +2,17 @@
 
 ## Setting
 
-UniShield monitors a one-way (unidirectional) network from its receiving
-side. It sees copies of traffic — capture files, Zeek logs or flow exports —
-and can only report. It must never probe, send packets into, complete
-handshakes with, connect back into, block, or decrypt anything in the
-monitored network.
+UniShield observes traffic through capture files, Zeek logs, flow exports or
+an addressless Linux capture interface. It must never probe, send packets
+into, complete handshakes with, connect back into, block or decrypt anything
+in the monitored network. A mirror/TAP or hardware diode supplies the traffic;
+software alone cannot enforce a physical one-way link.
 
-Analysts work on a separate **analyst network**. UniShield can optionally
-deliver alerts there (syslog to a SIEM, email to a relay, JSON webhooks) and
-write export files. That outbound path is described in its own section
-below; it never points at the monitored network.
+Analysts use the authenticated API and dashboard. Alerts are stored locally
+and can be written to local export files. Built-in email, webhook and syslog
+delivery are permanently rejected. The default database is local SQLite;
+optional remote PostgreSQL makes database connections and lies outside the
+strict zero-outbound transport boundary.
 
 ## Assets and adversaries
 
@@ -20,12 +21,11 @@ below; it never points at the monitored network.
   (beaconing to command-and-control, exfiltration, DGA, DNS tunnelling,
   unusual encrypted sessions, contact with known-bad infrastructure).
 - **UniShield itself**: its API, stored alerts (which describe the internal
-  network), accounts, audit log, imported threat intelligence, models and
-  outbound credentials. Adversaries are anyone who can reach the API
+  network), accounts, audit log, imported threat intelligence and models.
+  Adversaries are anyone who can reach the API
   (including authenticated users acting beyond their role and holders of
   stolen sessions or tokens), observers of the network between analysts and
-  UniShield, anyone who sits on the analyst network between UniShield and
-  its destinations, and anyone who can tamper with its files, input or
+  UniShield, and anyone who can tamper with its files, input or
   dependencies.
 - **The one-way property**: an attacker who controls monitored traffic must
   not be able to make UniShield send anything back into the monitored
@@ -51,54 +51,29 @@ Wording for encrypted traffic is deliberately cautious: "suspicious
 encrypted-session behaviour", never a claim of malware. Intel matches state
 which list named the indicator; their confidence is a list-match score.
 
-## Outbound path (analyst side)
+## Passive and local output boundary
 
-**What can leave the host**: alert and incident records — as files in
-`export.directory`, as syslog messages, as notification emails or webhook
-JSON. For notifications only the configured fields (never raw evidence);
-optionally with addresses redacted. Nothing else: no packets, no captures,
-no payloads, no requests to the monitored network, no internet lookups.
+The Linux interface reader opens a packet socket only for reception, ignores
+locally outgoing frames and refuses an interface with an IP address. The
+NetFlow/IPFIX collector receives UDP datagrams without acknowledgements. File
+readers and detectors have no packet-sending or scanning capability. The API
+replies to analyst requests on its separately configured listener.
 
-**Where it may go**: only to destinations listed in
-`outbound.allowed_destinations` that lie outside `network.home_networks`.
+Alerts and audit records remain in the database. Local JSONL, CEF and STIX
+exports can be written to the configured directory; a separate operator tool
+may collect those files. UniShield does not initiate email, webhook or syslog
+delivery. Old configuration enabling these channels fails validation, and
+direct calls to their legacy transport entry points are rejected. No DNS
+resolution is performed for delivery. `scripts/verify_passive_mode.py` checks
+the boundary statically and at runtime in CI.
 
-**How this is enforced**
-
-1. *One module.* `unishield/export/transport.py` is the only module with
-   network capability. The static scan allows exactly its
-   socket/ssl/smtplib/http.client imports and connect/send calls and flags
-   anything else, there or anywhere else.
-2. *Config load.* Allow-list entries overlapping the monitored network,
-   destinations not on the allow-list and destinations inside the monitored
-   network stop the configuration from loading. Outbound delivery requires
-   `home_networks` to be set; with the default (all private ranges) private
-   analyst addresses are refused, so the safe failure is "nothing is sent".
-3. *Send time.* Before any lookup the host is checked again; listed names
-   are resolved and every returned address must be outside the monitored
-   network (IPv4-mapped IPv6 included); the connection goes to the checked
-   address, so a later DNS answer cannot redirect it. No proxies (environment
-   variables are not consulted) and no HTTP redirects.
-4. *Runtime verification.* `scripts/verify_passive_mode.py` runs the
-   transport against loopback receivers under a socket tripwire that lets
-   only code inside the transport reach only policy-permitted addresses,
-   refuses all socket use by readers, pipeline and detectors, and checks that
-   a monitored destination is refused at load time, at send time, and at
-   socket level with the policy check bypassed.
-
-### Threats on the outbound path and mitigations
-
-| Threat | Mitigation |
+| Threat | Mitigation and remaining limit |
 |---|---|
-| Configuration (or a mistake) points delivery at the monitored network | Refused at load, at send time and by the tripwire; overlapping allow-list entries refused; independent egress firewall recommended ([deployment.md](deployment.md)) |
-| DNS answer redirects a listed name into the monitored network (rebinding) | Every resolved address checked; connection pinned to the checked address |
-| Webhook/SMTP configuration used as an SSRF primitive | Hosts must be listed by name or address; URL credentials refused; no redirects, no proxies; only POST of UniShield's own JSON |
-| Attacker-controlled traffic fields injected into the SIEM (log forging) | CEF header/extension escaping (no raw newlines, `\|`, `=` escaped), RFC 5424 structured-data escaping, octet-counted framing on TCP/TLS, header fields restricted to printable ASCII |
-| Eavesdropping or tampering on the analyst network | Syslog over TLS (min TLS 1.2, certificate and host-name verification, pinned CA via `tls.ca_file`, optional client certificate); SMTP STARTTLS or implicit TLS; HTTPS webhooks. Disabling verification is possible but shown in the status |
-| Sensitive alert content reaching too many people | Per-channel severity floor, field allow-list, IP redaction; raw evidence never sent in notifications |
-| Notification flooding during an attack | Per-channel minimum interval and hourly cap; bursts become one digest listing the most severe alerts |
-| Credential leakage | SMTP password and webhook tokens only from environment variables; never logged or returned; webhook URLs reduced to scheme, host and port in status |
-| Slow or dead destination degrading detection | Bounded queue and a separate worker; overflow counted as dropped; TCP/TLS syslog retries a bounded backlog |
-| Export files read or altered on the host | Written only to `export.directory` on the analyst side; protect the directory with file permissions or a dedicated volume; STIX bundle rewritten atomically |
+| Monitored traffic induces a response | Readers and detectors do not send packets or requests. A physical mirror or diode is needed to enforce one-way isolation beyond software. |
+| Capture NIC transmits or gains an address | The reader rejects addressed interfaces and ignores outgoing frames. Host configuration and hardware isolation must still be checked on the real NIC. |
+| Old delivery configuration reconnects to a network | Config validation and transport entry points permanently refuse email, webhook and syslog. |
+| Export files expose network metadata | Files stay local; restrict volume access and protect backups. Exports are not encrypted by UniShield. |
+| Optional remote database creates a network path | Use SQLite for a local-only store. PostgreSQL requires a connection and is outside the strict transport verifier. |
 
 ### Threat intelligence imports
 
@@ -134,7 +109,7 @@ Operating details for each mitigation are in [deployment.md](deployment.md).
 | Schema drift and failed upgrades | Alembic migrations; the API refuses to start on an outdated schema when auto-migration is off; tests check the migrated schema against the code on SQLite and PostgreSQL |
 | Resource exhaustion | Bounded windows, sessionizer active-flow cap, bounded per-pair and per-source state, file size limit, request body limits in the proxy examples, password length cap (hashing cost), bounded rate-limiter memory, alert retention |
 | Process compromise spreading on the host | systemd unit and container run unprivileged with no capabilities, a read-only system and only state/log directories writable |
-| Accidental active behaviour in code | `scripts/verify_passive_mode.py` (run in CI): AST scan for network/process/crypto capabilities (scoped allowance for the outbound transport; the flow-export collector may only import `socket` and has no allowed calls) and a runtime tripwire around sockets and scapy send/capture, including the login flow and the collector |
+| Accidental active behaviour in code | `scripts/verify_passive_mode.py` runs in CI: an AST scan and a runtime tripwire check transport entry points, readers, the pipeline and detectors for forbidden network operations. The receive-only collector and API replies are explicitly scoped. |
 | Forged or flooding flow exports (UDP is spoofable) | `live.allowed_exporters` drops other sources (counted); bounded template cache (10,000) and datagram size; malformed datagrams are counted and skipped; the collector binds only the configured address and never replies, so it cannot be used to reflect traffic. A spoofed exporter address inside the allow-list is not detected: restrict the collector port at the firewall to the exporters' path |
 | Hiding attacks with suppression rules (a careless or malicious analyst) | Rules need the analyst role, a reason, a source or destination (never a whole class) and an expiry of at most `feedback.max_suppression_days`; threat-intel matches are never suppressed; suppressed alerts are stored and listable, and rules record their hits; creation, switching and deletion are audited, and only administrators delete rules |
 | Response advice read as an instruction to act on the monitored network | Playbooks are advisory text marked as such; containment steps are requests to the network's owners under their incident procedure and never ask anyone to probe or scan back a suspected attacker (checked by a test); UniShield executes nothing |
@@ -142,7 +117,7 @@ Operating details for each mitigation are in [deployment.md](deployment.md).
 
 ## Out of scope
 
-Packet capture from interfaces, payload inspection, response or blocking;
+Physical one-way enforcement by application code, payload inspection, response or blocking;
 multi-tenant isolation; single sign-on (OIDC/SAML/LDAP) and multi-factor
 authentication; fetching threat intelligence; encryption of export files
 at rest; and protection against an attacker with write access to

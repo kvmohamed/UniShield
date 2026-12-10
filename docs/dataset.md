@@ -2,10 +2,11 @@
 
 ## What was used
 
-All results in `reports/` come from **synthetic, labelled traffic generated
-locally** by `unishield.data.sample_generator`. No public dataset was
-downloaded for this prototype, and no production or unauthorised traffic was
-used.
+The labelled scenario and benchmark reports in `reports/` use **synthetic
+traffic generated locally** by `unishield.data.sample_generator`. The separate
+`public_dataset_evaluation` report uses public CTU-13 and CICIDS2017 data;
+its results are not production-traffic accuracy estimates. No production or
+unauthorised traffic was used.
 
 ### Seeded scenario generator
 

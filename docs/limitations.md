@@ -2,22 +2,20 @@
 
 ## What UniShield is not
 
-1. **Not a packet-capture sensor.** It analyses files and replayed streams
-   in event time, and can receive flow exports (NetFlow v5/v9, IPFIX over
-   UDP) or follow Zeek logs as they are written. It never captures from a
-   network interface; something upstream (a router, a probe, Zeek) has to
-   produce the metadata. The live inputs have been tested with synthetic
-   loopback feeds only, not with real exporters or a production Zeek
-   sensor, and their alert latency there is unmeasured: flow exports
-   report a flow only after it ends, and windows wait
+1. **Not a lossless or physically isolated capture sensor.** On Linux it can
+   receive packets from a configured addressless interface; an isolated
+   virtual-interface test passed, but a physical mirror/TAP has not been
+   tested. It also analyses files, receives flow exports and follows Zeek
+   logs. Flow exports from real routers and production Zeek following remain
+   unmeasured. Flow exports report a flow only after it ends, and windows wait
    `live.allowed_lateness_sec` (120 s by default) for late records. NetFlow
    v9/IPFIX options templates (sampling rates) are not applied, so byte and
-   packet counts from sampled exporters are not scaled up. "Real time" in
-   the reports means near-real-time processing of a replayed stream.
-2. **Not a SOC or IPS.** It cannot block, rate-limit or remediate; that is
-   intentional for a one-way network. Its only outbound traffic is the
-   optional delivery of alerts to the analyst network (files, syslog, email,
-   webhooks); it never sends anything into the monitored network.
+   packet counts from sampled exporters are not scaled up. The published
+   latency measurements cover replay or generated traffic, not a physical NIC.
+2. **Not a SOC or IPS.** It cannot block, rate-limit or remediate. Outbound
+   email, webhook and syslog delivery are permanently rejected. Alerts remain
+   in the database or local export files. API replies to analysts are separate
+   from the receive-only monitored interface.
 3. **Not a payload inspector.** Only metadata is used. Threats visible only
    in payloads are invisible to it. TLS, QUIC and VPN traffic is never
    decrypted; encrypted-session findings describe how a session looks, not
@@ -136,16 +134,17 @@
     snapshot before replaying *older* traffic counts it twice. The pipeline
     pauses while a snapshot is written; the cost grows with the number of
     active beacon pairs (measured in `reports/soak_test.md`).
-15b. **Soak testing is synthetic and short.** The soak test streams
-    UniShield's own generated site traffic; the measured run lasted 30
-    minutes of wall time. No 24-hour run and no run on real traffic has
-    been done.
+15b. **Soak testing is synthetic.** A 30-minute Kali VM run processed 1,802,704
+    generated records with no pipeline errors but showed RSS growth from
+    127.1 to 406.3 MB and 42 benign INFO beacon alerts. A compact-history
+    change has only a shorter local profile so far. No 24-hour run and no
+    long run on real traffic has been done.
 16. **PCAP parsing is the slow path** (scapy in Python, a few thousand
     packets per second on the benchmark machine); convert large captures to
     Zeek logs first.
-17. **Docker** files are provided but were not built on the development
-    machine (Docker was not installed there). The systemd unit and the nginx
-    example are checked only in CI (`systemd-analyze verify`, `nginx -t`); the
+17. **Docker** Compose was built and exercised on the user's Kali VM, including
+    PCAP replay, virtual live capture and an isolated backup restore. The
+    systemd unit and the nginx example are checked only in CI; the
     Caddy example and the NSSM instructions for Windows are documented but
     were not run.
 18. **IP anonymisation** reduces correlation accuracy and must be noted in
@@ -153,16 +152,12 @@
 
 ## Output limits
 
-19. **Delivery is best effort.** UDP syslog can lose messages silently;
-    TCP/TLS syslog retries a bounded backlog (1,000 messages) and then
-    drops; the delivery queue drops alerts beyond `outbound.queue_size`.
-    Drops are counted in `/outputs/status`, not recovered. Notifications
-    are rate-limited by design, so a burst arrives as one digest that
-    lists at most `digest_max_alerts` alerts.
-20. **Not tested against a real SIEM, mail server or SOAR.** Delivery was
-    exercised against UniShield's own loopback receivers (syslog UDP/TCP/TLS,
-    SMTP, SMTPS, HTTP); interoperability with specific products was not
-    verified.
+19. **Local continuous export is best effort.** Its bounded queue can drop
+    records under sustained overload; `/outputs/status` reports dropped
+    counts. Database alerts are retained independently of export delivery.
+20. **No built-in remote delivery.** Operators can retrieve local export files
+    with their own controlled process; UniShield does not send them to a SIEM,
+    mail server or webhook.
 21. **STIX output** follows the 2.1 specification's structure (checked by a
     test-side validator, not the OASIS validator). Object identifiers are
     deterministic UUIDv5 values so repeated exports de-duplicate, whereas the
@@ -176,15 +171,14 @@
 23. **Local accounts only.** No single sign-on (OIDC, SAML, LDAP/AD) and no
     multi-factor authentication. Passwords are the only interactive factor;
     use a password manager, the minimum length and the lockout.
-24. **The analyst role has no analyst-only actions yet.** It reads like a
-    viewer; it exists so alert feedback and annotations can be added without
-    changing who holds which role.
+24. **Analyst review is local.** Analysts can record verdicts and scoped,
+    expiring suppression rules; UniShield does not execute response actions.
 25. **The audit log is append-only against the application, not against
     the host.** Triggers refuse changes on SQLite and PostgreSQL, but anyone
     who can write the database file, or own the tables on PostgreSQL, can
-    drop them. Forward entries to a SIEM for evidence that must survive a
-    host compromise. Entries are never purged by UniShield, so the table
-    grows without bound (a few hundred bytes per login or action).
+    drop them. Entries are never purged by UniShield, so the table grows
+    without bound (a few hundred bytes per login or action). Protect database
+    backups outside the host for stronger recovery evidence.
 26. **Throttling is per client address.** Behind a proxy that is not listed
     in `api.forwarded_allow_ips`, every client shares the proxy's address and
     one attacker can throttle everyone's logins for the window. Lockout is

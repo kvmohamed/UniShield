@@ -94,8 +94,10 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         self.history = timedelta(seconds=history_sec or t.get("history_sec", 7200))
         self.max_pairs = max_pairs
         self.max_per_pair = max_per_pair
-        # (src, dst, dport) -> deque[(timestamp, orig_bytes, tls)]; least recently used first
-        self._pairs: OrderedDict[tuple, deque] = OrderedDict()
+        # A one-off pair holds one record directly; allocate a deque only if it
+        # repeats. High-cardinality normal traffic otherwise pays for tens of
+        # thousands of empty deque slots that cannot yet form a beacon.
+        self._pairs: OrderedDict[tuple, tuple | deque] = OrderedDict()
         # dst -> {src: last seen}
         self._dst_sources: OrderedDict[str, dict[str, datetime]] = OrderedDict()
         self._seen: OrderedDict[str, datetime] = OrderedDict()
@@ -136,9 +138,12 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         sources, JSON-serialisable.
         """
         epoch, us = _EPOCH, _MICROSECOND        # inline arithmetic: this runs for every stored connection
+        def records(history):
+            return (history,) if isinstance(history, tuple) else history
+
         return {
-            "pairs": [[src, dst, dport, [(t - epoch) // us for t, _, _ in history],
-                       [up for _, up, _ in history], [tls for _, _, tls in history]]
+            "pairs": [[src, dst, dport, [(t - epoch) // us for t, _, _ in records(history)],
+                       [up for _, up, _ in records(history)], [tls for _, _, tls in records(history)]]
                       for (src, dst, dport), history in self._pairs.items()],
             "destination_sources": [[dst, [[src, to_epoch_us(t)] for src, t in sources.items()]]
                                     for dst, sources in self._dst_sources.items()],
@@ -150,9 +155,9 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         for src, dst, dport, times, uploads, tls in state["pairs"][-self.max_pairs:]:
             if not len(times) == len(uploads) == len(tls):
                 raise ValueError(f"inconsistent history for pair {src} -> {dst}:{dport}")
-            history = deque(((from_epoch_us(t), int(up), bool(flag)) for t, up, flag in zip(times, uploads, tls)),
-                            maxlen=self.max_per_pair)
-            self._pairs[(src, dst, dport)] = history
+            records = [(from_epoch_us(t), int(up), bool(flag)) for t, up, flag in zip(times, uploads, tls)]
+            self._pairs[(src, dst, dport)] = (records[0] if len(records) == 1 else
+                                                  deque(records, maxlen=self.max_per_pair))
         for dst, sources in state["destination_sources"][-self.max_pairs:]:
             self._dst_sources[dst] = {src: from_epoch_us(t) for src, t in sources}
 
@@ -225,7 +230,11 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         pairs = self._pairs
         while pairs:
             key, history = next(iter(pairs.items()))
-            if history and history[-1][0] >= cutoff:
+            if not history:
+                del pairs[key]
+                continue
+            newest = history[0] if isinstance(history, tuple) else history[-1][0]
+            if newest >= cutoff:
                 break
             del pairs[key]
         destinations = self._dst_sources
@@ -238,14 +247,18 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
 
     def _add(self, key: tuple, f: NormalisedFlow) -> None:
         history = self._pairs.get(key)
+        upload = f.orig_bytes if f.orig_bytes is not None else f.byte_count
+        record = (f.timestamp, upload, bool(f.tls_version) or f.destination_port in (443, 8443))
         if history is None:
             if len(self._pairs) >= self.max_pairs:
                 self._pairs.popitem(last=False)
-            history = self._pairs[key] = deque(maxlen=self.max_per_pair)
+            self._pairs[key] = record
+        elif isinstance(history, tuple):
+            self._pairs[key] = deque((history, record), maxlen=self.max_per_pair)
+            self._pairs.move_to_end(key)
         else:
             self._pairs.move_to_end(key)
-        upload = f.orig_bytes if f.orig_bytes is not None else f.byte_count
-        history.append((f.timestamp, upload, bool(f.tls_version) or f.destination_port in (443, 8443)))
+            history.append(record)
 
         sources = self._dst_sources.get(f.destination_ip)
         if sources is None:
@@ -258,6 +271,8 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
 
     def _profile(self, key: tuple, now: Optional[datetime]) -> Optional[BeaconCandidate]:
         history = self._pairs[key]
+        if isinstance(history, tuple):
+            return None
         if now is not None:
             while history and now - history[0][0] > self.history:
                 history.popleft()

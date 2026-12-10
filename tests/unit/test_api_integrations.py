@@ -89,8 +89,8 @@ def test_output_and_architecture_status_without_outputs(api_client):
     assert status["active"] is False and status["syslog"]["destinations"] == []
     arch = client.get("/system/architecture").json()
     stages = {s["name"]: s for s in arch["stages"]}
-    assert stages["analyst-side outputs"]["status"] == "disabled"
-    assert "nothing is sent anywhere" in stages["analyst-side outputs"]["detail"]
+    assert stages["outbound delivery"]["status"] == "disabled"
+    assert "permanently rejected" in stages["outbound delivery"]["detail"]
     assert stages["exports"]["status"] == "on demand" and "intel" in arch and "outputs" in arch
     assert "intel_detector" in {d["name"] for d in arch["detectors"]}
 

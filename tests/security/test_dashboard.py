@@ -19,8 +19,7 @@ def test_dashboard_has_no_html_injection_sinks_or_external_resources():
         assert sink not in script, sink
     urls = set(re.findall(r"https?://[^\s\"'`)]+", html))
     assert urls <= {"https://attack.mitre.org/techniques/", "http://www.w3.org/2000/svg"}, urls
-    assert "This system is a passive defensive research prototype. It does not probe, block, decrypt, " \
-           "or send commands to monitored systems." in html
+    assert "It does not probe, block, decrypt, or deliver alerts to external services." in html
 
 
 def _page():
@@ -32,15 +31,16 @@ def _page():
     return html, html.split("<script>", 1)[1]
 
 
-def test_dashboard_shows_outputs_intel_and_intel_matches():
+def test_dashboard_shows_local_exports_intel_and_intel_matches():
     html, script = _page()
     assert '"INTEL_MATCH"' in script
-    for element in ('id="outputs"', 'id="out-syslog"', 'id="out-notify"', 'id="intel"', 'id="intel-sources"',
+    for element in ('id="outputs"', 'id="intel"', 'id="intel-sources"',
                     'id="intel-imports"'):
         assert element in html, element
     assert "renderOutputs(body.outputs" in script and "renderIntel(body.intel" in script
     assert "evidence || {}).intel_matches" in script and "Threat-intelligence matches" in script
-    assert "nothing is ever sent into the monitored network" in html
+    assert "Export files stay on this installation" in html
+    assert 'id="out-syslog"' not in html and 'id="out-notify"' not in html
 
 
 def test_dashboard_login_keeps_credentials_out_of_page_storage():

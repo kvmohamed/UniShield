@@ -1,43 +1,28 @@
 # UniShield — Architecture
 
-> Current behavior: Network-delivery paths described in older sections are retired. Transport entry points permanently reject. Direct Linux capture uses a dedicated addressless interface and the same sessionization/pipeline.
-> See [installation](installation.md) and [administration](administration.md) for supported operation.
-
 UniShield is a single-process Python service: a streaming detection pipeline,
 an alert store and a FastAPI application that also serves the dashboard.
-Everything it analyses comes from local files or a replayed stream; it has no
-packet-sending, capture or response path towards the monitored network (see
-[threat_model.md](threat_model.md) and `reports/passive_mode_verification.md`).
-Optional outputs deliver alerts to the analyst network only: export files,
-syslog, email and webhooks, all through one allow-listed transport
-([deployment.md](deployment.md)).
+It reads local files, receive-only flow exports, Zeek logs or a configured
+Linux interface. It does not transmit to the monitored network, probe, block
+or decrypt. Alerts stay in the local database or local export files. Outbound
+email, webhook and syslog delivery are permanently rejected. See the
+[threat model](threat_model.md) and [installation guide](installation.md).
 
 ```
- PCAP/PCAPNG ─┐                                   ┌─ Volume ─────┐   ┌─ DDoS ─────────┐
- Zeek JSON/TSV├─ readers ─ sessionizer ─ normaliser ─ windows ─┤─ Scan ───────┤──┤─ Scan ─────────┤
- Flow CSV/JSON│   (format     (PCAP only:   (direction,  (event time, │─ Beaconing* ──│  │─ Beaconing ────│
- Synthetic   ─┘   detected)    packets →     TLS names,   10 s every  │─ Exfiltration*│  │─ Exfiltration ─│── rule stage
-                               flows)        hashing)     5 s)        │─ DNS ─────────│  │─ DNS (DGA,     │
-                                                                      │─ TLS/JA3 ─────│  │  tunnelling)   │
-                                                                      └─ Threat intel ┘  │─ Encrypted ────┤
-                                                                                         │─ Intel match ──┘
-                                                                     * keep bounded      │
-                                                                       cross-window      ├─ Statistical (robust z) ┐
-                                                                       history           ├─ Isolation Forest       ├─ post-rule stage
-                                                                                         └─ ML window model ───────┘  (unexplained windows)
-                                                                                                   │
-                                                       intel enrichment (evidence, +1 severity)
-                                                                                                   │
-                              dashboard ◄── FastAPI ◄── SQLite / PostgreSQL ◄── correlator (dedup in traffic time)
-                                               │               │ ▲ imported indicators (files → intel store)
-                                               │               ▼
-                                               │        output service (queue + worker, analyst side only)
-                                               │          ├─ export files: JSON lines, CEF, STIX 2.1 (rotating)
-                                               │          └─ export/transport.py ── policy: allow-listed, never
-                                               │               ├─ syslog RFC 5424 (UDP/TCP/TLS)    home_networks
-                                               │               ├─ email (SMTP relay)
-                                               │               └─ webhook (JSON POST)
-                                               └─ POST /export, /intel/import (admin)
+ PCAP / Zeek / flow files ─┐
+ NetFlow / IPFIX / Zeek ───┼─► reader ─► sessionizer ─► normalizer ─► windows
+ Linux mirror interface ──┘                                      │
+                                                                  ▼
+                        features (bounded cross-window history) ─► detectors
+                                                                  │
+                                                                  ▼
+                      threat-intel enrichment ─► dedup ─► asset policy
+                                                                  │
+                                                                  ▼
+                                 SQLite or PostgreSQL alert store
+                                      │                    │
+                                      ▼                    ▼
+                         authenticated API + UI    local file exports
 ```
 
 ## Stages
@@ -55,7 +40,7 @@ syslog, email and webhooks, all through one allow-listed transport
 | State | `processing/state_store.py` | Versioned JSON snapshot (SHA-256 checked, atomic) of every stateful extractor, detector and the correlator; restored before a run, written periodically and at the end. |
 | Threat intel | `intel/` | Offline indicator files (text, CSV, STIX 2.1 indicators) parsed and validated, stored per source with expiry in the alert database; an in-memory matcher (exact addresses, networks, parent domains, JA3) is built for each run. Matches become INTEL_MATCH alerts, evidence on other alerts (with one level more severity) and JA3 blocklist entries. Nothing is fetched. |
 | Storage | `storage/` | SQLAlchemy tables for alerts, runs, intel indicators, accounts and the append-only audit log (SQLite default, PostgreSQL by URL); schema owned by Alembic revisions (`storage/migrations`); retention and housekeeping; bound-parameter queries only. |
-| Outputs | `export/` | Record formats (JSON lines, CEF, STIX 2.1), rotating and on-demand export files, an incident tracker for continuous outputs, RFC 5424 syslog forwarding, email/webhook notifications with rate limits and digests, the destination policy and the output service (bounded queue, one worker). `export/transport.py` is the only module that opens connections, only to allow-listed analyst-side destinations outside `network.home_networks`. |
+| Outputs | `export/` | Rotating and on-demand local JSON lines, CEF and STIX 2.1 files. The output service has a bounded queue for continuous local export. Legacy network transport entry points reject delivery. |
 | Accounts | `accounts/` | Roles (viewer < analyst < admin), Argon2id password hashing and policy, users with lockout, server-side login sessions, service tokens, login rate limiter. |
 | API | `api/` | Routers for auth, users, audit, system, alerts, replay, exports and intel; one role guard per route (enforced when the app is built); session cookie + CSRF token or `X-API-Key` service token; Origin check, hardening headers, HSTS over HTTPS; dashboard with a same-origin CSP. |
 | Administration | `cli.py` | `unishield-admin`: schema migrations, users, service tokens, retention, model verification. |

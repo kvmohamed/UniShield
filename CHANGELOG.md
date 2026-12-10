@@ -14,9 +14,15 @@
 - Reduce false host-scan alerts from successful connections spread across many
   ports; no-failure sweeps must concentrate at least 80% of contacted hosts on
   one port. Labeled host-sweep detection remains covered by tests.
+- Reduce memory used by one-off beacon pairs by allocating a history deque only
+  when a pair repeats. Keep the existing snapshot format and restore behavior.
+- Align dashboard, API architecture and operations docs with local-only output;
+  show integer chart ticks when alert or flow counts are small.
 
-The approved outbound-test migration passed the full local suite (986 passed,
-six skipped); six performance tests passed separately. Known gates: Linux/Docker
-and physical-interface execution, CI results, deployment-host backup/restore and
-longer soak validation.
+The current local suite passed with 988 tests and six skipped; all six
+performance tests passed separately. Kali Compose replay, virtual capture and
+isolated restore have been exercised. The 30-minute synthetic soak processed
+1,802,704 records with zero errors but rising RSS and 42 benign INFO alerts.
+Physical-interface execution, longer memory validation, current-change CI and
+real-traffic evaluation remain open.
 The core licence remains MIT. This is not a published release.

@@ -107,7 +107,7 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
 <header>
   <div>
     <h1>UniShield</h1>
-    <div class="sub">AI security monitoring for one-way networks</div>
+    <div class="sub">Passive network security monitoring</div>
   </div>
   <span class="pill"><span class="dot" id="hdr-api-dot"></span><span id="hdr-api">API</span></span>
   <span class="pill"><span class="dot" id="hdr-run-dot"></span><span id="hdr-run">idle</span></span>
@@ -117,7 +117,7 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
   <button class="btn" id="btn-signin" hidden>Sign in</button>
   <button class="btn" id="btn-signout" hidden>Sign out</button>
 </header>
-<p class="notice"><strong>Notice:</strong> This system is a passive defensive research prototype. It does not probe, block, decrypt, or send commands to monitored systems.</p>
+<p class="notice"><strong>Notice:</strong> UniShield observes traffic and stores alerts locally. It does not probe, block, decrypt, or deliver alerts to external services.</p>
 <div class="login" id="login-view" hidden>
   <form class="card" id="login-form">
     <h2>Sign in to UniShield</h2>
@@ -202,8 +202,8 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Suppression rules</h2>
-    <div class="msg">Scoped to a threat class and a source or destination, always expiring. Matching alerts are still
-      stored (feed filter "Only suppressed") but not sent to exports or notifications.</div>
+    <div class="msg">Scoped to a threat class and a source or destination, always expiring. Matching alerts remain
+      stored and can be viewed with the "Only suppressed" feed filter.</div>
     <div id="suppressions"></div>
   </div>
 </section>
@@ -244,11 +244,9 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
     <th>Version</th><th>Windows analysed</th><th>Alerts</th><th>Threat classes</th></tr></thead>
     <tbody id="detectors"></tbody></table></div></div>
   <div class="grid two" style="margin-top:14px">
-    <div class="card"><h2>Exports &amp; analyst-side outputs</h2>
-      <div class="msg" style="margin-bottom:8px">Outbound traffic goes only to allow-listed analyst-side destinations outside the monitored networks; nothing is ever sent into the monitored network.</div>
-      <dl class="kv" id="outputs"></dl>
-      <h2 style="margin-top:16px">Syslog destinations</h2><div id="out-syslog"></div>
-      <h2 style="margin-top:16px">Notification channels</h2><div id="out-notify"></div></div>
+    <div class="card"><h2>Local exports</h2>
+      <div class="msg" style="margin-bottom:8px">Export files stay on this installation. Outbound email, webhook, and syslog delivery are disabled.</div>
+      <dl class="kv" id="outputs"></dl></div>
     <div class="card"><h2>Threat intelligence (offline imports)</h2><dl class="kv" id="intel"></dl>
       <h2 style="margin-top:16px">Sources</h2><div id="intel-sources"></div>
       <h2 style="margin-top:16px">Recent imports</h2><div id="intel-imports"></div></div>
@@ -533,10 +531,11 @@ function barChart(svg, items, opts) {
   if (!items.length) { svg.append(svgEl("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, "No data yet")); return; }
   const max = Math.max(1, ...items.map((i) => opts.stack ? opts.stack.reduce((s, k) => s + (i[k] || 0), 0) : i.value));
   const bw = (W - L - 4) / items.length;
-  for (let g = 0; g <= 4; g++) {
-    const y = T + (H - T - B) * (1 - g / 4);
+  const divisions = opts.integer ? Math.min(4, Math.ceil(max)) : 4;
+  for (let g = 0; g <= divisions; g++) {
+    const y = T + (H - T - B) * (1 - g / divisions);
     svg.append(svgEl("line", { x1: L, x2: W, y1: y, y2: y, stroke: "currentColor", "stroke-opacity": 0.12 }));
-    svg.append(svgEl("text", { x: L - 6, y: y + 3, "text-anchor": "end" }, opts.fmt(max * g / 4)));
+    svg.append(svgEl("text", { x: L - 6, y: y + 3, "text-anchor": "end" }, opts.fmt(max * g / divisions)));
   }
   items.forEach((it, idx) => {
     const x = L + idx * bw + Math.max(0.5, bw * 0.1), w = Math.max(1, bw * 0.8);
@@ -625,7 +624,7 @@ async function loadFeed() {
   await loadSuppressions();
   const { body: tl } = await api("/alerts/timeline?bucket_sec=" + pickBucket());
   barChart($("timeline"), tl.buckets.map((b) => ({ ...b, label: fmtTime(b.bucket_start), short: fmtTime(b.bucket_start).slice(11, 16) })),
-    { stack: SEVERITIES, fmt: (v) => fmtNum(v) });
+    { stack: SEVERITIES, fmt: (v) => fmtNum(v), integer: true });
   clear($("timeline-legend")).append(...SEVERITIES.map((s) => { const i = el("i"); i.style.background = sevColor(s); return el("span", {}, i, s); }));
 }
 function pickBucket() { return 60; }
@@ -781,7 +780,7 @@ async function loadSuppressions() {
 async function loadTraffic() {
   const { body } = await api("/metrics/traffic?limit=400");
   const series = body.series.map((w) => ({ label: fmtTime(w.window_end), short: fmtTime(w.window_end).slice(11, 19), flows: w.flows, bytes: w.bytes }));
-  barChart($("traffic-flows"), series.map((s) => ({ ...s, value: s.flows })), { fmt: (v) => fmtNum(v) });
+  barChart($("traffic-flows"), series.map((s) => ({ ...s, value: s.flows })), { fmt: (v) => fmtNum(v), integer: true });
   barChart($("traffic-bytes"), series.map((s) => ({ ...s, value: s.bytes })), { fmt: fmtBytes });
   for (const [id, rows] of [["top-src", body.top_sources], ["top-dst", body.top_destinations]]) {
     const tb = clear($(id));
@@ -865,27 +864,13 @@ function kvList(node, rows) {
 function renderOutputs(o) {
   const q = o.queue || {}, f = o.files || {};
   kvList($("outputs"), [
-    ["Monitored networks (never a destination)", (o.monitored_networks || []).join(", ")],
-    ["Allowed analyst destinations", (o.allowed_destinations || []).join(", ") || "none (outbound off)"],
     ["Continuous file export", f.enabled ? "on" : "off (on demand: POST /export)"],
     ["Export directory / formats", `${f.directory || "–"} · ${(f.formats || []).join(", ")}`],
     ["Alerts / incidents written", f.enabled ? `${fmtNum(f.alerts_written)} / ${fmtNum(f.incidents_written)}` : "–"],
     ["Last export write", f.last_write ? fmtTime(f.last_write) : "–"],
     ["Export errors", f.enabled ? `${fmtNum(f.errors)}${f.last_error ? " · " + f.last_error : ""}` : "–"],
-    ["Delivery queue", `${fmtNum(q.size)} / ${fmtNum(q.capacity)} · processed ${fmtNum(q.processed)} · dropped ${fmtNum(q.dropped)}`],
+    ["Local export queue", `${fmtNum(q.size)} / ${fmtNum(q.capacity)} · processed ${fmtNum(q.processed)} · dropped ${fmtNum(q.dropped)}`],
   ]);
-  const sys = ((o.syslog || {}).destinations) || [];
-  const s = clear($("out-syslog"));
-  if (!sys.length) s.append(el("div", { class: "empty", text: "Syslog forwarding off" }));
-  else s.append(table(["Name", "Protocol", "Destination", "Format", "Sent", "Failed", "Dropped", "Last error"],
-    sys.map((d) => [d.name, d.protocol + (d.tls_verify === false ? " (no verify)" : ""), `${d.host}:${d.port}`, d.format + (d.redact_ips ? ", redacted" : ""),
-      fmtNum(d.sent), fmtNum(d.failed_batches), fmtNum(d.dropped), d.last_error || "–"])));
-  const ch = o.notifications || [];
-  const n = clear($("out-notify"));
-  if (!ch.length) n.append(el("div", { class: "empty", text: "Email and webhook notifications off" }));
-  else n.append(table(["Kind", "Name", "Target", "Min severity", "Messages", "Digests", "Pending", "Failures", "Last error"],
-    ch.map((c) => [c.kind, c.name, c.target, c.min_severity + (c.redact_ips ? " · redacted" : ""), fmtNum(c.messages_sent),
-      fmtNum(c.digests_sent), fmtNum(c.pending), fmtNum(c.failures), c.last_error || "–"])));
 }
 
 function renderIntel(i) {
