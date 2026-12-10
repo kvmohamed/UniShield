@@ -16,13 +16,17 @@
   one port. Labeled host-sweep detection remains covered by tests.
 - Reduce memory used by one-off beacon pairs by allocating a history deque only
   when a pair repeats. Keep the existing snapshot format and restore behavior.
+- Pack repeated beacon timestamps and TLS flags in compact arrays while
+  preserving per-pair limits, alert behavior and the JSON snapshot format.
 - Align dashboard, API architecture and operations docs with local-only output;
   show integer chart ticks when alert or flow counts are small.
 
-The current local suite passed with 988 tests and six skipped; all six
+The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and
 isolated restore have been exercised. The 30-minute synthetic soak processed
 1,802,704 records with zero errors but rising RSS and 42 benign INFO alerts.
-Physical-interface execution, longer memory validation, current-change CI and
-real-traffic evaluation remain open.
+The repeat 30-minute Kali soak on `0e0c673` still ended at 405.5 MB RSS; the
+one-off history change was insufficient. A further packed-history change has
+shorter local profiling only. Physical-interface execution, longer memory
+validation, current-change CI and real-traffic evaluation remain open.
 The core licence remains MIT. This is not a published release.

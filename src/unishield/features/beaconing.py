@@ -35,7 +35,8 @@ SECURITY CONSTRAINTS:
 from __future__ import annotations
 
 import math
-from collections import OrderedDict, deque
+from array import array
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -79,6 +80,52 @@ def _cv(values: list[float]) -> float:
     return std / mean
 
 
+class _PairHistory:
+    """Compact repeated observations; timestamps dominate long-run pair memory."""
+
+    __slots__ = ("timestamps", "uploads", "tls", "maxlen")
+
+    def __init__(self, records: list[tuple[datetime, int, bool]], maxlen: int):
+        records = records[-maxlen:]
+        self.timestamps = array("q", (to_epoch_us(t) for t, _, _ in records))
+        self.uploads = [up for _, up, _ in records]
+        self.tls = bytearray(flag for _, _, flag in records)
+        self.maxlen = maxlen
+
+    def __len__(self) -> int:
+        return len(self.timestamps)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, _PairHistory):
+            return NotImplemented
+        return (self.timestamps == other.timestamps and self.uploads == other.uploads
+                and self.tls == other.tls and self.maxlen == other.maxlen)
+
+    def append(self, record: tuple[datetime, int, bool]) -> None:
+        t, upload, tls = record
+        self.timestamps.append(to_epoch_us(t))
+        self.uploads.append(upload)
+        self.tls.append(tls)
+        if len(self) > self.maxlen:
+            del self.timestamps[0]
+            del self.uploads[0]
+            del self.tls[0]
+
+    def prune_before(self, cutoff: datetime) -> None:
+        threshold = to_epoch_us(cutoff)
+        expired = 0
+        while expired < len(self) and self.timestamps[expired] < threshold:
+            expired += 1
+        if expired:
+            del self.timestamps[:expired]
+            del self.uploads[:expired]
+            del self.tls[:expired]
+
+    def records(self) -> list[tuple[datetime, int, bool]]:
+        return [(from_epoch_us(t), up, bool(tls)) for t, up, tls
+                in zip(self.timestamps, self.uploads, self.tls)]
+
+
 class BeaconingFeatureExtractor(BaseFeatureExtractor):
     """Extract C2 beaconing features from a rolling per-pair connection history."""
 
@@ -94,10 +141,9 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         self.history = timedelta(seconds=history_sec or t.get("history_sec", 7200))
         self.max_pairs = max_pairs
         self.max_per_pair = max_per_pair
-        # A one-off pair holds one record directly; allocate a deque only if it
-        # repeats. High-cardinality normal traffic otherwise pays for tens of
-        # thousands of empty deque slots that cannot yet form a beacon.
-        self._pairs: OrderedDict[tuple, tuple | deque] = OrderedDict()
+        # Keep one-off observations as a tuple; repeated pairs use compact
+        # timestamp arrays rather than one datetime and tuple per connection.
+        self._pairs: OrderedDict[tuple, tuple | _PairHistory] = OrderedDict()
         # dst -> {src: last seen}
         self._dst_sources: OrderedDict[str, dict[str, datetime]] = OrderedDict()
         self._seen: OrderedDict[str, datetime] = OrderedDict()
@@ -138,12 +184,11 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         sources, JSON-serialisable.
         """
         epoch, us = _EPOCH, _MICROSECOND        # inline arithmetic: this runs for every stored connection
-        def records(history):
-            return (history,) if isinstance(history, tuple) else history
-
         return {
-            "pairs": [[src, dst, dport, [(t - epoch) // us for t, _, _ in records(history)],
-                       [up for _, up, _ in records(history)], [tls for _, _, tls in records(history)]]
+            "pairs": [[src, dst, dport,
+                       [(history[0] - epoch) // us] if isinstance(history, tuple) else list(history.timestamps),
+                       [history[1]] if isinstance(history, tuple) else list(history.uploads),
+                       [history[2]] if isinstance(history, tuple) else [bool(v) for v in history.tls]]
                       for (src, dst, dport), history in self._pairs.items()],
             "destination_sources": [[dst, [[src, to_epoch_us(t)] for src, t in sources.items()]]
                                     for dst, sources in self._dst_sources.items()],
@@ -157,7 +202,7 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
                 raise ValueError(f"inconsistent history for pair {src} -> {dst}:{dport}")
             records = [(from_epoch_us(t), int(up), bool(flag)) for t, up, flag in zip(times, uploads, tls)]
             self._pairs[(src, dst, dport)] = (records[0] if len(records) == 1 else
-                                                  deque(records, maxlen=self.max_per_pair))
+                                                  _PairHistory(records, self.max_per_pair))
         for dst, sources in state["destination_sources"][-self.max_pairs:]:
             self._dst_sources[dst] = {src: from_epoch_us(t) for src, t in sources}
 
@@ -233,7 +278,7 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
             if not history:
                 del pairs[key]
                 continue
-            newest = history[0] if isinstance(history, tuple) else history[-1][0]
+            newest = history[0] if isinstance(history, tuple) else from_epoch_us(history.timestamps[-1])
             if newest >= cutoff:
                 break
             del pairs[key]
@@ -254,7 +299,7 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
                 self._pairs.popitem(last=False)
             self._pairs[key] = record
         elif isinstance(history, tuple):
-            self._pairs[key] = deque((history, record), maxlen=self.max_per_pair)
+            self._pairs[key] = _PairHistory([history, record], self.max_per_pair)
             self._pairs.move_to_end(key)
         else:
             self._pairs.move_to_end(key)
@@ -274,11 +319,10 @@ class BeaconingFeatureExtractor(BaseFeatureExtractor):
         if isinstance(history, tuple):
             return None
         if now is not None:
-            while history and now - history[0][0] > self.history:
-                history.popleft()
+            history.prune_before(now - self.history)
         if len(history) < self.min_connections:
             return None
-        run = self._recent_run(sorted(history, key=lambda h: h[0]))
+        run = self._recent_run(sorted(history.records(), key=lambda h: h[0]))
         times = [h[0] for h in run]
         intervals = [(b - a).total_seconds() for a, b in zip(times, times[1:])]
         intervals = [i for i in intervals if i > 0]

@@ -74,6 +74,8 @@ def _state_sizes(pipeline: Pipeline) -> dict[str, int]:
     for e in pipeline.extractors:
         if e.name == "beaconing":
             sizes["beacon_pairs"] = len(e._pairs)
+            sizes["beacon_observations"] = sum(1 if isinstance(history, tuple) else len(history)
+                                                for history in e._pairs.values())
             sizes["beacon_seen_ids"] = len(e._seen)
         elif e.name == "exfiltration":
             sizes["upload_baselines"] = len(e._baselines)

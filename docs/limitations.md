@@ -136,9 +136,11 @@
     active beacon pairs (measured in `reports/soak_test.md`).
 15b. **Soak testing is synthetic.** A 30-minute Kali VM run processed 1,802,704
     generated records with no pipeline errors but showed RSS growth from
-    127.1 to 406.3 MB and 42 benign INFO beacon alerts. A compact-history
-    change has only a shorter local profile so far. No 24-hour run and no
-    long run on real traffic has been done.
+    127.1 to 406.3 MB and 42 benign INFO beacon alerts. A repeat on `0e0c673`
+    ended at 405.5 MB with the same 42 INFO alerts, so the singleton-history
+    optimization did not solve the growth. Packed repeated histories have only
+    a shorter local profile so far. No 24-hour run or long run on real traffic
+    has been done.
 16. **PCAP parsing is the slow path** (scapy in Python, a few thousand
     packets per second on the benchmark machine); convert large captures to
     Zeek logs first.

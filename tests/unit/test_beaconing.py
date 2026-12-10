@@ -108,6 +108,18 @@ class TestDetection:
 
 
 class TestLongRunMemory:
+    def test_compact_history_keeps_latest_records_and_round_trips(self):
+        ext = BeaconingFeatureExtractor(max_per_pair=16)
+        flows = [conn(i * 30) for i in range(20)]
+        ext.extract(flows)
+        key = ("10.0.1.50", "198.51.100.42", 443)
+        assert len(ext._pairs[key]) == 16
+
+        restored = BeaconingFeatureExtractor(max_per_pair=16)
+        restored.load_state_dict(ext.state_dict())
+        assert restored.state_dict() == ext.state_dict()
+        assert restored._profile(key, flows[-1].timestamp) == ext._profile(key, flows[-1].timestamp)
+
     def test_single_observation_promotes_only_when_pair_repeats(self):
         ext = BeaconingFeatureExtractor()
         key = ("10.0.1.50", "198.51.100.42", 443)

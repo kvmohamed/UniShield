@@ -101,6 +101,9 @@ alert data intact.
 reported success on `1f70c2f` after the host-scan refinement.
 [CI run 48394702608](https://github.com/kvmohamed/UniShield/actions/runs/48394702608)
 passed all six jobs on `f13c7e4`, including the isolated Compose restore check.
+[CI run 48604924588](https://github.com/kvmohamed/UniShield/actions/runs/48604924588)
+passed all six jobs on `0e0c673`, including Linux/Windows tests and the
+authenticated Compose capture and restore checks.
 
 ## Kali synthetic soak and current development checks
 
@@ -125,6 +128,24 @@ tests deselected. All six performance tests then passed separately. The passive
 verifier scanned 136 modules and exercised 40 runtime paths with zero outbound
 transport operations and eight expected refusals. The dashboard script passed
 `node --check`; browser visual confirmation of the updated UI is still pending.
+
+The repeat 30-minute Kali soak on `0e0c673` processed the same 1,802,704
+records with zero errors and 42 benign INFO beacon alerts. RSS reached
+405.5 MB (115.8 MB at the first sample), with a 338.72 MB/hour second-half
+slope. Window P95 was 2,535 ms and maximum lag 5.641 s. The singleton-history
+change was therefore insufficient. The roughly 90 MB RSS jump around minute
+nine coincides with the online anomaly detector's 100-window fit; importing
+scikit-learn in a fresh local process added about 99 MB. Continued growth after
+that point still needs bounding.
+
+Repeated beacon histories now use compact timestamp and flag arrays. In an
+unpaced local 300,000-record run with the same seed and 228,877 retained
+observations, final RSS fell from 147.6 to 111.4 MB. Both runs took roughly
+60 seconds. This is a shorter diagnostic, not evidence that the 30-minute
+Kali RSS curve has improved; repeat the Kali soak before closing that gate.
+The packed-history local suite passed with 989 tests, six skipped and six
+performance tests deselected; the six performance tests passed separately.
+The passive verifier again recorded zero outbound transport operations.
 
 ## Release gates still open
 
