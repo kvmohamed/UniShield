@@ -24,6 +24,8 @@
   MVP detector scenarios, querying alerts by the run that produced them.
 - Give the interface-capture control the same styling as the other dashboard
   actions after visual review on Kali.
+- Describe SYN-flood rates against configured thresholds instead of implying
+  a learned normal rate in the alert explanation.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

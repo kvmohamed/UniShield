@@ -31,8 +31,8 @@ RULES: dict[ThreatClass, str] = {
     ThreatClass.HOST_SCAN: "One source contacted many different hosts on the same port within one window.",
     ThreatClass.RECONNAISSANCE: "One source made a burst of connection attempts, most of which failed, without "
                                 "reaching the port- or host-scan thresholds.",
-    ThreatClass.SYN_FLOOD: "A host received connection requests (SYN) far faster than usual, and most were never "
-                           "completed.",
+    ThreatClass.SYN_FLOOD: "A host received connection requests (SYN) above the configured rate threshold, "
+                           "and most were never completed.",
     ThreatClass.UDP_FLOOD: "A host received UDP packets at a very high rate, making up most of its traffic.",
     ThreatClass.DDOS_VOLUMETRIC: "A host received more packets or bytes per second than the volumetric thresholds.",
     ThreatClass.DDOS_PROTOCOL: "A host received traffic whose protocol mix matches a protocol-level flood.",
