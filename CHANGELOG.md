@@ -22,6 +22,8 @@
   show integer chart ticks when alert or flow counts are small.
 - Extend the authenticated Compose smoke check to benign traffic and all four
   MVP detector scenarios, querying alerts by the run that produced them.
+- Give the interface-capture control the same styling as the other dashboard
+  actions after visual review on Kali.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

@@ -153,6 +153,7 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
     </div>
     <div class="controls" style="margin-top:8px">
       <button class="btn" id="btn-live-netflow" title="Receive NetFlow v5/v9 and IPFIX on the configured address (live.netflow_bind / netflow_port). Receive only.">Listen for NetFlow/IPFIX</button>
+      <button class="btn" id="btn-live-capture" title="Requires a configured Linux mirror/TAP interface; receive only">Start interface capture</button>
       <input id="live-zeek-dir" placeholder="data/zeek_live" style="flex:1;min-width:220px" aria-label="Zeek log directory under the data directory">
       <button class="btn" id="btn-live-zeek">Follow Zeek logs</button>
     </div>
@@ -489,9 +490,7 @@ $("btn-replay").addEventListener("click", () => {
 });
 $("btn-stop").addEventListener("click", () => adminAction("Stop", "/replay/stop"));
 $("btn-live-netflow").addEventListener("click", () => adminAction("Listen", "/live/netflow/start"));
-const captureButton = el("button", {text: "Start interface capture", title: "Configured Linux mirror/TAP interface; receive only"});
-$("btn-live-netflow").after(captureButton);
-captureButton.addEventListener("click", () => adminAction("Capture", "/live/capture/start"));
+$("btn-live-capture").addEventListener("click", () => adminAction("Capture", "/live/capture/start"));
 $("btn-live-zeek").addEventListener("click", () => {
   const d = $("live-zeek-dir").value.trim();
   if (!d) { message("Enter a Zeek log directory under the data directory", true); return; }

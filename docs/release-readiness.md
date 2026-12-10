@@ -157,6 +157,12 @@ Window P95 improved from 2,535 to 1,907 ms, maximum lag from 5.641 to
 same 42 benign INFO beacon alerts and had no injected attacks. This is
 repeatable synthetic performance evidence, not a real-traffic accuracy score.
 
+On the Kali dashboard, the user ran `ddos_syn` after updating to the expanded
+smoke-check version. The Overview screenshot showed a completed 6,060-record
+run, one HIGH `SYN_FLOOD` alert, zero dropped records, and a healthy API.
+This confirms the DDoS alert appears in the running UI; its detailed evidence
+panel and the remaining scenarios still need a manual visual check.
+
 ## Release gates still open
 
 1. Test a real mirror/TAP on the intended host. Virtual capture and switching
