@@ -82,6 +82,45 @@ This starts a separate Compose project on host loopback port 18000, checks its
 database health and alert count, then removes that test project's containers and
 volumes. It does not alter the normal deployment or the source backup file.
 
+### Recover alerts deleted by an old demo/replay
+
+Releases before the replay-preservation fix cleared stored alerts when starting
+a demo or file replay. If you have a verified SQLite backup, use the recovery
+script to merge its missing alerts into the live database. The script copies
+the live database before writing; it does not replace current alerts or accounts.
+From the repository root on Kali, first update and stage the protected backup:
+
+```bash
+git pull --ff-only
+sudo docker compose up -d --build --wait
+sudo cat "$HOME/unishield-backups/unishield-test.db" | sudo docker compose exec -T api sh -c 'umask 077; cat > /app/state/recovery-source.db'
+```
+
+Preview the two expected backup alert IDs. The result should list both IDs
+under `missing_ids`, and the live count should include the newer alert:
+
+```bash
+sudo docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" api \
+  python scripts/merge_alert_backup.py \
+  --source /app/state/recovery-source.db --target /app/state/unishield.db \
+  --expect-id US-01930E11 --expect-id US-B7ABB3B5
+```
+
+After reviewing the preview, apply with a new safety-backup filename. This
+inserts only missing alert IDs, plus their available run and feedback records:
+
+```bash
+sudo docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" api \
+  python scripts/merge_alert_backup.py \
+  --source /app/state/recovery-source.db --target /app/state/unishield.db \
+  --expect-id US-01930E11 --expect-id US-B7ABB3B5 \
+  --apply --safety-backup /app/state/pre-alert-recovery.db
+```
+
+Refresh Alerts & timeline and confirm all expected rows. Keep the safety copy
+until you have checked the dashboard. A source backup with other IDs, different
+schema, corruption, or suppressed alerts is rejected for manual review.
+
 Before upgrading, retain the previous image, configuration and database backup.
 Review schema changes, install the new image, check health, sign in, and replay a
 small known capture. Migrations run automatically by default. An older image alone
