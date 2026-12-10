@@ -202,7 +202,7 @@ class AppContext:
     def running(self) -> bool:
         return self.replay["status"] == "running"
 
-    def start_replay(self, reader, source: str, fmt: str, clear: bool = True,
+    def start_replay(self, reader, source: str, fmt: str, clear: bool = False,
                      detection_mode: str | None = None,
                      state_store: PipelineStateStore | None = None,
                      learning: bool = False, allowed_lateness_sec: float | None = None) -> dict[str, Any]:

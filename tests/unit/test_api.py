@@ -174,12 +174,15 @@ def test_second_replay_while_running_is_409(api_client):
     assert wait_idle(client)["status"] == "stopped"
 
 
-def test_replay_keeps_alerts_when_clear_false(api_client):
+def test_replay_keeps_alerts_by_default_and_clears_only_when_requested(api_client):
     client, _ = api_client
     client.post("/replay/demo", params={"scenario": "port_scan", "wait": True})
     first = int(client.get("/alerts").headers["X-Total-Count"])
-    client.post("/replay/demo", params={"scenario": "dga", "wait": True, "clear": False})
+    client.post("/replay/demo", params={"scenario": "dga", "wait": True})
     assert int(client.get("/alerts").headers["X-Total-Count"]) > first
+    cleared = client.post("/replay/demo", params={"scenario": "benign_hard", "wait": True, "clear": True}).json()
+    assert cleared["alerts_deleted"] > first
+    assert int(client.get("/alerts").headers["X-Total-Count"]) == 0
 
 
 # --- API: system ----------------------------------------------------------------

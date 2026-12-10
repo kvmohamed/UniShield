@@ -482,11 +482,11 @@ async function adminAction(label, path) {
   } catch (e) { message(label + " failed — " + e.message, true); }
 }
 $("btn-demo").addEventListener("click", () => adminAction("Demo",
-  "/replay/demo?" + qs({ scenario: $("demo-scenario").value, seed: $("demo-seed").value || 7 })));
+  "/replay/demo?" + qs({ scenario: $("demo-scenario").value, seed: $("demo-seed").value || 7, clear: false })));
 $("btn-replay").addEventListener("click", () => {
   const p = $("replay-path").value.trim();
   if (!p) { message("Enter a file path under the data directory", true); return; }
-  adminAction("Replay", "/replay/start?" + qs({ file_path: p }));
+  adminAction("Replay", "/replay/start?" + qs({ file_path: p, clear: false }));
 });
 $("btn-stop").addEventListener("click", () => adminAction("Stop", "/replay/stop"));
 $("btn-live-netflow").addEventListener("click", () => adminAction("Listen", "/live/netflow/start"));
@@ -512,7 +512,9 @@ async function loadLive() {
     box.textContent = parts.join(" · "); box.hidden = false;
   } catch (e) { box.hidden = true; }
 }
-$("btn-clear").addEventListener("click", () => adminAction("Clear", "/alerts"));
+$("btn-clear").addEventListener("click", () => {
+  if (window.confirm("Permanently delete all stored alerts? This cannot be undone.")) adminAction("Clear", "/alerts");
+});
 $("btn-filter").addEventListener("click", () => { state.offset = 0; loadFeed(); });
 $("pg-prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - PAGE); loadFeed(); });
 $("pg-next").addEventListener("click", () => { if (state.offset + PAGE < state.total) { state.offset += PAGE; loadFeed(); } });

@@ -80,7 +80,7 @@ def _start(request: Request, ctx: AppContext, reader, source: str, fmt: str, cle
 def replay_start(
     request: Request,
     file_path: str = Query(..., max_length=4096, description="Path under the data directory"),
-    clear: bool = Query(default=True, description="Delete stored alerts before the run"),
+    clear: bool = Query(default=False, description="Delete stored alerts before the run (off by default)"),
     mode: Optional[DetectionMode] = Query(default=None, description="Detection mode (default: config)"),
     state: Optional[bool] = Query(default=None, description="Restore and snapshot detector state "
                                                             "(default: state.enabled in the config)"),
@@ -114,7 +114,7 @@ def replay_demo(
     scenario: str = Query(default="mixed", description=f"'mixed' or one of: {', '.join(SCENARIO_NAMES)}"),
     seed: int = Query(default=7, ge=0, le=2**31 - 1),
     wait: bool = Query(default=False, description="Block until the run finishes (max 120 s)"),
-    clear: bool = Query(default=True),
+    clear: bool = Query(default=False, description="Delete stored alerts before the run (off by default)"),
     mode: Optional[DetectionMode] = Query(default=None),
     normal: int = Query(default=300, ge=10, le=5000, description="mixed only"),
     ddos: int = Query(default=6000, ge=0, le=20000, description="mixed only"),

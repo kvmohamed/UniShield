@@ -166,6 +166,13 @@ against a 1,000/s threshold, a 100% incomplete share against an 80% threshold,
 spoofed-source caveat, benign possibilities and analyst verdict controls.
 This confirms the DDoS explanation is visible in the running UI; the remaining
 scenarios still need a manual visual check.
+The dashboard version used for that run inherited the API's former
+`clear=true` default. Its one-alert total after previously showing two alerts
+revealed that starting a demo had deleted earlier stored alerts. The Kali host
+has a separate backup containing those earlier two alerts; this work has not
+restored them into the live database. Demo and file replay now preserve alerts
+by default, with deletion available only by an explicit clear request or the
+confirmed Clear alerts control. This corrected behavior needs a Kali check.
 
 ## Release gates still open
 

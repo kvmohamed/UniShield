@@ -102,11 +102,18 @@ def _wait(client, timeout=60.0):
 
 def test_port_scan_pcap_alert_reaches_the_api(api, attack_pcaps):
     client, data_dir = api
+    prior = client.post("/replay/demo", params={"scenario": "ddos_syn", "wait": True}).json()
+    assert prior["status"] == "completed"
+    prior_ids = {a["alert_id"] for a in client.get("/alerts").json()}
+    assert prior_ids
+
     target = data_dir / "attack_portscan.pcap"
     shutil.copy(attack_pcaps["portscan"], target)
-    assert client.post("/replay/start", params={"file_path": str(target)}).status_code == 200
+    started = client.post("/replay/start", params={"file_path": str(target)})
+    assert started.status_code == 200 and started.json()["alerts_deleted"] == 0
     assert _wait(client)["status"] == "completed"
     alerts = client.get("/alerts").json()
+    assert prior_ids <= {a["alert_id"] for a in alerts}
     assert any(a["threat_class"] == "PORT_SCAN" and a["source_type"] == "pcap_file" for a in alerts)
 
 
