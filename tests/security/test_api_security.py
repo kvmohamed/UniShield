@@ -17,7 +17,6 @@ ADMIN_CALLS = [
     ("post", "/replay/demo", {"scenario": "dga"}),
     ("post", "/replay/start", {"file_path": "x.pcap"}),
     ("post", "/replay/stop", {}),
-    ("delete", "/alerts", {}),
     ("post", "/export", {}),
     ("post", "/intel/import", {"source": "feed"}),
     ("delete", "/intel/sources/feed", {}),

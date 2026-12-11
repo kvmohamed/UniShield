@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from tests.conftest import TEST_PASSWORD
 from unishield.schemas.alert import Alert, Severity, ThreatClass
 from unishield.storage import AlertQuery, AlertRepository
 
@@ -118,7 +119,7 @@ def test_alert_detail_summary_timeline_incidents(api_client):
 def test_delete_alerts(api_client):
     client, _ = api_client
     repo_of(client).add_many([_alert(i) for i in range(3)])
-    assert client.delete("/alerts").json() == {"deleted": 3}
+    assert client.request("DELETE", "/alerts", json={"password": TEST_PASSWORD}).json() == {"deleted": 3}
     assert client.get("/alerts").json() == []
 
 
@@ -167,22 +168,26 @@ def test_second_replay_while_running_is_409(api_client):
     try:
         assert client.get("/replay/status").json()["status"] == "running"
         assert client.post("/replay/demo", params={"scenario": "dga"}).status_code == 409
-        assert client.delete("/alerts").status_code == 409
+        assert client.request("DELETE", "/alerts", json={"password": TEST_PASSWORD}).status_code == 409
         assert client.post("/replay/stop").json()["status"] == "stopping"
     finally:
         release.set()
     assert wait_idle(client)["status"] == "stopped"
 
 
-def test_replay_keeps_alerts_by_default_and_clears_only_when_requested(api_client):
+def test_replay_keeps_alerts_and_refuses_clear_true(api_client):
     client, _ = api_client
     client.post("/replay/demo", params={"scenario": "port_scan", "wait": True})
     first = int(client.get("/alerts").headers["X-Total-Count"])
     client.post("/replay/demo", params={"scenario": "dga", "wait": True})
     assert int(client.get("/alerts").headers["X-Total-Count"]) > first
-    cleared = client.post("/replay/demo", params={"scenario": "benign_hard", "wait": True, "clear": True}).json()
-    assert cleared["alerts_deleted"] > first
-    assert int(client.get("/alerts").headers["X-Total-Count"]) == 0
+    count = int(client.get("/alerts").headers["X-Total-Count"])
+    refused = client.post("/replay/demo", params={"scenario": "benign_hard", "clear": True})
+    assert refused.status_code == 400
+    assert client.post("/replay/start", params={"file_path": "any.pcap", "clear": True}).status_code == 400
+    assert client.post("/live/netflow/start", params={"clear": True}).status_code == 400
+    assert client.post("/live/zeek/start", params={"directory": "any", "clear": True}).status_code == 400
+    assert int(client.get("/alerts").headers["X-Total-Count"]) == count
 
 
 # --- API: system ----------------------------------------------------------------

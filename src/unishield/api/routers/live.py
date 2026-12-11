@@ -16,7 +16,7 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from unishield.api.deps import get_context
-from unishield.api.routers.replay import resolve_replay_path
+from unishield.api.routers.replay import reject_clear, resolve_replay_path
 from unishield.api.security import audit, require_admin, require_viewer
 from unishield.api.state import AppContext
 from unishield.config import get_config
@@ -26,12 +26,12 @@ router = APIRouter(tags=["live"])
 DetectionMode = Literal["rules", "hybrid", "ml"]
 
 
-def _start_live(request: Request, ctx: AppContext, reader, source: str, fmt: str, clear: bool,
+def _start_live(request: Request, ctx: AppContext, reader, source: str, fmt: str,
                 mode: Optional[str]) -> dict[str, Any]:
     if ctx.running:
         raise HTTPException(status_code=409, detail="A run is already active; stop it with POST /replay/stop")
     try:
-        started = ctx.start_replay(reader, source, fmt, clear=clear, detection_mode=mode,
+        started = ctx.start_replay(reader, source, fmt, detection_mode=mode,
                                    allowed_lateness_sec=0 if fmt == "live_capture" else get_config().live.allowed_lateness_sec)
     except RuntimeError as exc:
         audit(request, "live.start", "failure", target=source, details={"error": str(exc)})
@@ -44,11 +44,12 @@ def _start_live(request: Request, ctx: AppContext, reader, source: str, fmt: str
              dependencies=[Depends(require_admin)])
 def live_netflow_start(
     request: Request,
-    clear: bool = Query(default=False, description="Delete stored alerts first"),
+    clear: bool = Query(default=False, description="Legacy option; true is rejected to protect stored alerts"),
     mode: Optional[DetectionMode] = Query(default=None),
     ctx: AppContext = Depends(get_context),
 ) -> dict[str, Any]:
     """Listen for NetFlow v5/v9 and IPFIX on the configured address (receive only; nothing is sent)."""
+    reject_clear(clear)
     from unishield.ingest.collector import FlowExportCollector
 
     cfg = get_config().live
@@ -62,7 +63,7 @@ def live_netflow_start(
         raise HTTPException(status_code=409, detail=f"Cannot listen on {cfg.netflow_bind}:{cfg.netflow_port}: "
                                                     f"{exc.strerror or exc}") from exc
     try:
-        started = _start_live(request, ctx, collector, f"live:netflow:{host}:{port}", "flow_export", clear, mode)
+        started = _start_live(request, ctx, collector, f"live:netflow:{host}:{port}", "flow_export", mode)
     except HTTPException:
         collector.close()
         raise
@@ -81,6 +82,7 @@ def live_zeek_start(
     mode: Optional[DetectionMode] = Query(default=None),
     ctx: AppContext = Depends(get_context),
 ) -> dict[str, Any]:
+    reject_clear(clear)
     from unishield.ingest.zeek_follow import ZeekFollowReader
 
     path = resolve_replay_path(directory)
@@ -89,7 +91,7 @@ def live_zeek_start(
     cfg = get_config().live
     reader = ZeekFollowReader(path, from_start=cfg.zeek_from_start if from_start is None else from_start,
                               poll_interval=cfg.zeek_poll_interval_sec)
-    return _start_live(request, ctx, reader, f"live:zeek:{path}", "zeek_follow", clear, mode)
+    return _start_live(request, ctx, reader, f"live:zeek:{path}", "zeek_follow", mode)
 
 
 @router.get("/live/status", summary="Counters of the live input", dependencies=[Depends(require_viewer)])
@@ -110,7 +112,7 @@ def live_capture_start(request: Request, ctx: AppContext = Depends(get_context))
     reader = InterfaceCaptureReader(cfg.capture_interface, cfg.tick_interval_sec)
     try:
         reader.open()
-        return _start_live(request, ctx, reader, f"live:interface:{cfg.capture_interface}", "live_capture", False, None)
+        return _start_live(request, ctx, reader, f"live:interface:{cfg.capture_interface}", "live_capture", None)
     except (ValueError, OSError) as exc:
         reader.close()
         audit(request, "live.capture", "failure", target=cfg.capture_interface, details={"error": str(exc)})

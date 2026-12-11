@@ -6,9 +6,11 @@ Sign in, select a file under the mounted data directory, and click Analyse file.
 Watch the run until completed. A failed run is not evidence of clean traffic.
 Select an alert in Alerts & timeline for its flow ID, evidence, detector, source
 type and timestamps. Suggested responses are advice only; nothing is executed.
-New demos and file replays keep stored alerts by default. Use the separate
-Clear alerts button, or pass `clear=true` to a replay API request, only when
-you intend to delete all stored alerts. Keep a database backup before clearing
+New demos, file replays and live inputs keep stored alerts. `clear=true` on
+replay or live-start requests is rejected. Only a signed-in administrator can
+use Clear alerts, and the dialog requires that administrator's password again
+before deleting all stored
+alerts. API tokens cannot clear alerts. Keep a database backup before clearing
 data you may need later.
 
 For live monitoring start NetFlow/IPFIX, Zeek following, or the configured Linux

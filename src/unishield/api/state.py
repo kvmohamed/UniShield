@@ -202,8 +202,7 @@ class AppContext:
     def running(self) -> bool:
         return self.replay["status"] == "running"
 
-    def start_replay(self, reader, source: str, fmt: str, clear: bool = False,
-                     detection_mode: str | None = None,
+    def start_replay(self, reader, source: str, fmt: str, detection_mode: str | None = None,
                      state_store: PipelineStateStore | None = None,
                      learning: bool = False, allowed_lateness_sec: float | None = None) -> dict[str, Any]:
         """Start the pipeline on ``reader`` in a background thread. Raises RuntimeError if one is running."""
@@ -232,13 +231,12 @@ class AppContext:
                                detection_mode=pipeline.detection_mode, started_at=time.time(), learning=learning)
             if learning:
                 self.learning = {"status": "running", "run_id": run_id, "source": source}
-        deleted = self.repository.delete_all() if clear and not learning else 0
         self.repository.start_run(run_id, source, pipeline.detection_mode)
         self.thread = threading.Thread(target=self._run, args=(pipeline, reader, run_id),
                                        name=f"replay-{run_id}", daemon=True)
         self.thread.start()
         return {"status": "started", "run_id": run_id, "source": source, "format": fmt,
-                "detection_mode": pipeline.detection_mode, "alerts_deleted": deleted,
+                "detection_mode": pipeline.detection_mode, "alerts_deleted": 0,
                 "state_persistence": state_store is not None, "learning": learning}
 
     def _store_alert(self, alert: Alert) -> None:

@@ -336,13 +336,37 @@ def test_replay_and_deletion_are_audited(api_client):
     client, _ = api_client
     client.post("/replay/demo", params={"scenario": "port_scan", "wait": True})
     client.post("/replay/stop")
-    deleted = client.delete("/alerts").json()["deleted"]
+    deleted = client.request("DELETE", "/alerts", json={"password": TEST_PASSWORD}).json()["deleted"]
     entries = {e["action"]: e for e in _audit(client)}
     demo = entries["replay.demo"]
     assert demo["target"] == "synthetic:port_scan:7" and demo["details"]["run_id"].startswith("run-")
     assert demo["details"]["detection_mode"] == "rules" and demo["client_ip"] == "127.0.0.1"
     assert entries["alerts.delete"]["details"] == {"deleted": deleted} and deleted > 0
     assert "replay.stop" not in entries                                    # nothing was running
+
+
+def test_clear_alerts_requires_admin_session_and_own_password(api_client):
+    client, _ = api_client
+    client.post("/replay/demo", params={"scenario": "port_scan", "wait": True})
+    count = int(client.get("/alerts").headers["X-Total-Count"])
+    assert count > 0
+
+    assert client.delete("/alerts").status_code == 422
+    assert client.request("DELETE", "/alerts", json={"password": "wrong-password"}).status_code == 403
+    assert int(client.get("/alerts").headers["X-Total-Count"]) == count
+    assert client.request("DELETE", "/alerts", json={"password": TEST_PASSWORD}).status_code == 200
+    assert client.get("/alerts").json() == []
+
+
+def test_clear_alerts_denies_other_roles_and_admin_tokens(api_client, client_as):
+    client, _ = api_client
+    accounts = _ctx(client).accounts
+    token, _ = accounts.create_token("maintenance", "admin")
+    service = _new_client(client)
+    assert service.request("DELETE", "/alerts", json={"password": TEST_PASSWORD},
+                           headers={"X-API-Key": token}).status_code == 403
+    for role in ("viewer", "analyst"):
+        assert client_as(role).request("DELETE", "/alerts", json={"password": TEST_PASSWORD}).status_code == 403
 
 
 def test_audit_endpoint_filters_and_is_read_only(api_client, client_as):

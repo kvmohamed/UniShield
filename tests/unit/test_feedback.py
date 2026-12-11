@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from tests.conftest import TEST_PASSWORD
 from unishield.data.sample_generator import SCENARIO_NAMES, SimulatedReader, build_scenario
 from unishield.evaluation.passive import sample_intel
 from unishield.explain import BENIGN_CAUSES, RULES, explain
@@ -239,7 +240,7 @@ def test_suppression_hides_new_alerts_from_lists_and_outputs(api_client, client_
                                                "from_alert_id": scan["alert_id"]}).json()
     assert rule["created_by"].startswith("analyst") and rule["from_alert_id"] == scan["alert_id"]
 
-    client.delete("/alerts")
+    client.request("DELETE", "/alerts", json={"password": TEST_PASSWORD})
     _demo(client)
     assert client.get("/alerts", params={"threat_class": "PORT_SCAN"}).json() == []
     hidden = client.get("/alerts", params={"threat_class": "PORT_SCAN", "suppressed": "only"}).json()

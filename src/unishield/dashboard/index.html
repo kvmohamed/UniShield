@@ -97,6 +97,11 @@ a { color: var(--accent); }
 td .controls { flex-wrap: nowrap; }
 td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
 .outcome-failure, .outcome-denied { color: var(--critical); }
+dialog { color: var(--text); background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; width: min(420px, calc(100vw - 32px)); padding: 18px; }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+dialog h2 { margin: 0 0 10px; font-size: 16px; }
+dialog p { color: var(--muted); margin: 0 0 14px; }
 @media (max-width: 640px) {
   main { padding: 12px; } .two { grid-template-columns: 1fr; }
   .bars .row { grid-template-columns: 110px 1fr 40px; } dl.kv { grid-template-columns: 1fr; }
@@ -314,6 +319,20 @@ td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
 </section>
 
 </main>
+<dialog id="clear-dialog" aria-labelledby="clear-title">
+  <form id="clear-form">
+    <h2 id="clear-title">Delete all stored alerts?</h2>
+    <p>This permanently removes every alert from the dashboard. Enter your administrator password to continue.</p>
+    <label class="stack">Administrator password
+      <input id="clear-password" type="password" autocomplete="current-password" maxlength="1024" required>
+    </label>
+    <div class="msg" id="clear-msg" role="status"></div>
+    <div class="controls" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn" type="button" id="clear-cancel">Cancel</button>
+      <button class="btn danger" type="submit" id="clear-confirm">Delete all alerts</button>
+    </div>
+  </form>
+</dialog>
 <script>
 "use strict";
 // All server data is inserted with textContent / attributes, never as HTML.
@@ -423,6 +442,7 @@ function applyAuth() {
   $("tabs").hidden = !reader;
   $("main").hidden = !reader;
   $("run-card").hidden = !isAdmin();
+  $("btn-clear").hidden = !(isAdmin() && hasSession());
   document.querySelector('nav button[data-tab="admin"]').hidden = !(isAdmin() && hasSession());
   document.querySelector('nav button[data-tab="account"]').hidden = !hasSession();
   $("hdr-user").hidden = !me.authenticated;
@@ -475,7 +495,7 @@ CLASSES.forEach((c) => $("f-class").append(el("option", { value: c, text: c })))
 SEVERITIES.forEach((s) => $("f-sev").append(el("option", { value: s, text: s })));
 
 async function adminAction(label, path) {
-  try { const { body } = await api(path, { method: path.startsWith("/alerts") ? "DELETE" : "POST" });
+  try { const { body } = await api(path, { method: "POST" });
     message(label + ": " + (body.status || (body.deleted !== undefined ? body.deleted + " deleted" : "ok")) +
       (body.run_id ? " (" + body.run_id + ")" : ""));
     state.lastAlertCount = -1; poll();
@@ -513,7 +533,33 @@ async function loadLive() {
   } catch (e) { box.hidden = true; }
 }
 $("btn-clear").addEventListener("click", () => {
-  if (window.confirm("Permanently delete all stored alerts? This cannot be undone.")) adminAction("Clear", "/alerts");
+  if (!isAdmin() || !hasSession()) return;
+  $("clear-msg").textContent = "";
+  $("clear-dialog").showModal();
+  $("clear-password").focus();
+});
+$("clear-cancel").addEventListener("click", () => $("clear-dialog").close());
+$("clear-dialog").addEventListener("close", () => {
+  $("clear-password").value = "";
+  $("clear-msg").textContent = "";
+});
+$("clear-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!isAdmin() || !hasSession()) return;
+  const button = $("clear-confirm");
+  button.disabled = true;
+  try {
+    const { body } = await api("/alerts", { method: "DELETE", json: { password: $("clear-password").value } });
+    $("clear-dialog").close();
+    message("Clear: " + body.deleted + " alerts deleted");
+    state.lastAlertCount = -1; poll();
+  } catch (err) {
+    $("clear-msg").className = "msg err";
+    $("clear-msg").textContent = err.message;
+  } finally {
+    $("clear-password").value = "";
+    button.disabled = false;
+  }
 });
 $("btn-filter").addEventListener("click", () => { state.offset = 0; loadFeed(); });
 $("pg-prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - PAGE); loadFeed(); });

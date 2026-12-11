@@ -26,6 +26,11 @@ router = APIRouter(tags=["replay"])
 DetectionMode = Literal["rules", "hybrid", "ml"]
 
 
+def reject_clear(clear: bool) -> None:
+    if clear:
+        raise HTTPException(status_code=400, detail="clear=true is disabled; use password-confirmed DELETE /alerts")
+
+
 def _allowed_roots() -> list[Path]:
     """Directories the replay API may read: paths.data_dir + ingest.allowed_dirs."""
     config = get_config()
@@ -61,11 +66,11 @@ def resolve_replay_path(file_path: str) -> Path:
     return resolved
 
 
-def _start(request: Request, ctx: AppContext, reader, source: str, fmt: str, clear: bool,
+def _start(request: Request, ctx: AppContext, reader, source: str, fmt: str,
            mode: Optional[str], action: str, state_store: PipelineStateStore | None = None,
            learning: bool = False) -> dict[str, Any]:
     try:
-        started = ctx.start_replay(reader, source, fmt, clear=clear, detection_mode=mode, state_store=state_store,
+        started = ctx.start_replay(reader, source, fmt, detection_mode=mode, state_store=state_store,
                                    learning=learning)
     except RuntimeError as exc:
         audit(request, action, "failure", target=source, details={"error": str(exc)})
@@ -80,7 +85,7 @@ def _start(request: Request, ctx: AppContext, reader, source: str, fmt: str, cle
 def replay_start(
     request: Request,
     file_path: str = Query(..., max_length=4096, description="Path under the data directory"),
-    clear: bool = Query(default=False, description="Delete stored alerts before the run (off by default)"),
+    clear: bool = Query(default=False, description="Legacy option; true is rejected to protect stored alerts"),
     mode: Optional[DetectionMode] = Query(default=None, description="Detection mode (default: config)"),
     state: Optional[bool] = Query(default=None, description="Restore and snapshot detector state "
                                                             "(default: state.enabled in the config)"),
@@ -94,6 +99,7 @@ def replay_start(
     In learning mode no alert is stored; the suggested site thresholds are served by
     GET /learning/latest and never written to the configuration.
     """
+    reject_clear(clear)
     if ctx.running:
         raise HTTPException(status_code=409, detail="Replay already running")
     path = resolve_replay_path(file_path)
@@ -104,7 +110,7 @@ def replay_start(
     cfg = get_config().state
     store = PipelineStateStore(cfg.path, cfg.snapshot_interval_sec) if (cfg.enabled if state is None else state) \
         else None
-    return _start(request, ctx, reader, str(path), fmt, clear, mode,
+    return _start(request, ctx, reader, str(path), fmt, mode,
                   "replay.learn" if learning else "replay.start", store, learning)
 
 
@@ -114,7 +120,7 @@ def replay_demo(
     scenario: str = Query(default="mixed", description=f"'mixed' or one of: {', '.join(SCENARIO_NAMES)}"),
     seed: int = Query(default=7, ge=0, le=2**31 - 1),
     wait: bool = Query(default=False, description="Block until the run finishes (max 120 s)"),
-    clear: bool = Query(default=False, description="Delete stored alerts before the run (off by default)"),
+    clear: bool = Query(default=False, description="Legacy option; true is rejected to protect stored alerts"),
     mode: Optional[DetectionMode] = Query(default=None),
     normal: int = Query(default=300, ge=10, le=5000, description="mixed only"),
     ddos: int = Query(default=6000, ge=0, le=20000, description="mixed only"),
@@ -124,6 +130,7 @@ def replay_demo(
     ctx: AppContext = Depends(get_context),
 ) -> dict[str, Any]:
     """Generate labelled synthetic traffic and run the pipeline on it (runs in the background)."""
+    reject_clear(clear)
     if scenario == "mixed":
         flows = generate_mixed_scenario(normal_count=normal, ddos_count=ddos, scan_count=scan,
                                         beacon_count=beacon, exfil_count=exfil, seed=seed)
@@ -133,7 +140,7 @@ def replay_demo(
         flows, expected = built.flows, sorted(built.expected_classes)
     else:
         raise HTTPException(status_code=422, detail=f"Unknown scenario; choose 'mixed' or one of {SCENARIO_NAMES}")
-    started = _start(request, ctx, SimulatedReader(flows), f"synthetic:{scenario}:{seed}", "simulated", clear, mode,
+    started = _start(request, ctx, SimulatedReader(flows), f"synthetic:{scenario}:{seed}", "simulated", mode,
                      "replay.demo")
     started.update(total_flows=len(flows), expected_classes=expected)
     if wait:

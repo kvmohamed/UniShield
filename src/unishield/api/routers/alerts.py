@@ -1,4 +1,4 @@
-"""Alert, incident and timeline endpoints (viewer; DELETE /alerts needs an administrator and is audited)."""
+"""Alert, incident and timeline endpoints (viewer; deletion needs admin password)."""
 
 from __future__ import annotations
 
@@ -6,10 +6,13 @@ from datetime import datetime
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field, SecretStr
 
+from unishield.accounts import passwords
 from unishield.api.deps import get_context
-from unishield.api.security import audit, require_admin, require_viewer
+from unishield.api.security import Principal, audit, require_admin_session, require_viewer
 from unishield.api.state import AppContext
+from unishield.config import get_config
 from unishield.correlation.correlator import AlertCorrelator
 from unishield.schemas.alert import Alert, AlertSummary, Severity, ThreatClass
 from unishield.storage import AlertQuery
@@ -17,6 +20,10 @@ from unishield.storage import AlertQuery
 router = APIRouter(tags=["alerts"])
 
 _IP_PATTERN = r"^[0-9A-Fa-f:.]{2,64}$|^[0-9a-f]{8,64}$"      # IPv4 / IPv6 / anonymised hash
+
+
+class ClearAlertsRequest(BaseModel):
+    password: SecretStr = Field(min_length=1, max_length=passwords.MAX_PASSWORD_LENGTH)
 
 
 @router.get("/alerts", response_model=list[Alert], summary="List alerts",
@@ -74,10 +81,22 @@ def get_alert(alert_id: str, ctx: AppContext = Depends(get_context)) -> Alert:
     return alert
 
 
-@router.delete("/alerts", summary="Delete all stored alerts", dependencies=[Depends(require_admin)])
-def delete_alerts(request: Request, ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
+@router.delete("/alerts", summary="Delete all stored alerts with the administrator password")
+def delete_alerts(body: ClearAlertsRequest, request: Request,
+                  principal: Principal = Depends(require_admin_session),
+                  ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
     if ctx.running:
         raise HTTPException(status_code=409, detail="Stop the running replay first")
+    cfg = get_config().auth
+    username = principal.session.user.username
+    check = ctx.accounts.authenticate(username, body.password.get_secret_value(),
+                                      cfg.max_failed_logins, cfg.lockout_minutes)
+    if not check.ok:
+        audit(request, "alerts.delete", "failure", target="alerts", details={"reason": check.reason})
+        if check.locked_now:
+            audit(request, "auth.lockout", target=username,
+                  details={"failed_logins": cfg.max_failed_logins, "minutes": cfg.lockout_minutes})
+        raise HTTPException(status_code=403, detail="Password verification failed or account is locked")
     deleted = ctx.repository.delete_all()
     audit(request, "alerts.delete", target="alerts", details={"deleted": deleted})
     return {"deleted": deleted}
