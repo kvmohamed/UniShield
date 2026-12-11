@@ -29,6 +29,8 @@
 - Preserve stored alerts when starting demos, file replays or live inputs;
   reject legacy `clear=true`. Clearing alerts now requires an interactive administrator
   session, that administrator's password again, and CSRF protection.
+- Improve the dashboard with a system activity summary, core detector counts,
+  visible service and analysis errors, idle refresh and resettable alert filters.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

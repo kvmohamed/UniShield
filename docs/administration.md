@@ -34,7 +34,7 @@ for controlled automation, not shared human logins.
 
 ## Health and operational failure
 
-Check `/health`, Architecture status and `docker compose logs --tail=200 api`.
+Check `/health`, Operations and `docker compose logs --tail=200 api`.
 Storage failure is unhealthy; failed/interrupted analysis, missing required model
 or missing administrator is degraded. Detector/extractor and storage callback
 failures fail the run rather than silently returning successful clean results.

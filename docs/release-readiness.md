@@ -1,4 +1,4 @@
-# Release readiness — development work, 10 December 2026
+# Release readiness — development work, 11 December 2026
 
 The primary deliverable is a deployable college/portfolio application. Research
 evaluation is supporting evidence, not the release objective. The existing MIT
@@ -168,22 +168,39 @@ This confirms the DDoS explanation is visible in the running UI; the remaining
 scenarios still need a manual visual check.
 The dashboard version used for that run inherited the API's former
 `clear=true` default. Its one-alert total after previously showing two alerts
-revealed that starting a demo had deleted earlier stored alerts. The Kali host
-has a separate backup containing those earlier two alerts; this work has not
-restored them into the live database. Demo and file replay now preserve alerts
-by default, with deletion available only by an explicit clear request or the
-confirmed Clear alerts control. This corrected behavior needs a Kali check.
+revealed that starting a demo had deleted earlier stored alerts. A screenshot
+after the first backup merge showed both earlier PORT_SCAN alerts and the newer
+SYN_FLOOD alert together. The user then deliberately used Clear alerts; the
+three source alerts remained in two backups, but the second merge result was
+not recorded here. The current live alert count therefore needs a fresh check.
+
+Commit `af4057d` requires an interactive administrator session and that
+administrator's password to clear alerts. It rejects admin service tokens and
+legacy `clear=true` on replay and live-start endpoints. The user updated Kali
+and reported that a wrong password did not remove alerts. Local in-memory API
+checks covered role, token, CSRF, password, deletion and the old clear paths.
+
+The current dashboard changes add an operations summary, four core detector
+counts, visible service/analysis errors, idle data refresh, resettable alert
+filters and selected-row cleanup. A local browser session confirmed the layout,
+filter/reset flow, alert details and a synthetic scan demo. This is a local UI
+check; the updated dashboard still needs a Kali visual review.
+The current local regression suite passed with 989 tests, six skipped and six
+performance tests deselected. Dashboard JavaScript syntax, security checks and
+Ruff F/E9 checks passed. Current-head CI remains to be checked after push.
 
 ## Release gates still open
 
-1. Test a real mirror/TAP on the intended host. Virtual capture and switching
+1. Check current-head CI, then check the refreshed
+   dashboard's four detector scenarios and key analyst/admin flows on Kali.
+2. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
-2. Run a longer soak on deployment hardware to find whether RSS levels off
+3. Run a longer soak on deployment hardware to find whether RSS levels off
    once beacon histories reach their two-hour horizon. Investigate the
    remaining RSS slope and INFO beacon-alert volume.
    Kali backup creation, copied-file verification and an isolated Compose
    service restore passed.
-3. Verify operating thresholds and loss counters using authorized site traffic.
+4. Verify operating thresholds and loss counters using authorized site traffic.
    The synthetic host-scan noise was reproduced and fixed locally, but real-traffic
    false positives and missed detections still need measurement.
 

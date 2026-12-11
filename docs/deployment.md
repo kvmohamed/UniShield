@@ -332,7 +332,7 @@ Administrators read it in the dashboard (Admin tab) or at `GET /audit`
 | `replay.start`, `replay.demo`, `replay.stop` | analyses started and stopped |
 | `intel.import`, `intel.remove`, `intel.purge_expired` | threat-intel imports (source, format, accepted/rejected, SHA-256), removals, purges via the API |
 | `export.files` | on-demand exports (formats, range, number of alerts and files) |
-| `alerts.delete`, `retention.purge` | data deletion (manual, by a replay with `clear`, or by retention) |
+| `alerts.delete`, `retention.purge` | password-confirmed administrator deletion, or scheduled retention |
 | `system.start`, `system.stop` | service start with the security-relevant configuration and the keys changed since the previous start; clean or interrupted stop |
 
 The API has no route that changes or deletes entries, and on SQLite and

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UniShield Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234ea1ff' d='M32 3 55 12v18c0 16-10 26-23 31C19 56 9 46 9 30V12z'/%3E%3Cpath fill='%230d1117' d='m27 39-10-10 4-4 6 6 16-16 4 4z'/%3E%3C/svg%3E">
 <style>
 :root {
   --bg: #0d1117; --panel: #161b22; --panel-2: #1c2330; --border: #2a3342; --text: #e6edf3;
@@ -49,6 +50,15 @@ section[hidden] { display: none; }
   margin: 0 0 10px; font-weight: 600; }
 .kpi .v { font: 600 24px/1.2 var(--mono); }
 .kpi .l { color: var(--muted); font-size: 12px; }
+.product-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.product-card { border-left: 3px solid var(--accent); }
+.product-card .count { font: 600 22px/1.2 var(--mono); margin: 4px 0; }
+.product-card .desc { color: var(--muted); font-size: 12.5px; }
+.app-error { margin: 12px auto 0; max-width: 1500px; padding: 10px 14px;
+  color: var(--text); border: 1px solid var(--critical); border-radius: 7px; background: var(--panel); }
+.activity { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.activity span { color: var(--muted); }
+.activity strong { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: 12px; }
@@ -137,20 +147,26 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
   <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
   <button role="tab" data-tab="alerts" aria-selected="false">Alerts &amp; timeline</button>
   <button role="tab" data-tab="traffic" aria-selected="false">Traffic analytics</button>
-  <button role="tab" data-tab="benchmark" aria-selected="false">Benchmark &amp; evaluation</button>
-  <button role="tab" data-tab="architecture" aria-selected="false">Architecture status</button>
+  <button role="tab" data-tab="architecture" aria-selected="false">Operations</button>
+  <button role="tab" data-tab="benchmark" aria-selected="false">Evaluation</button>
   <button role="tab" data-tab="admin" aria-selected="false" hidden>Admin</button>
   <button role="tab" data-tab="account" aria-selected="false" hidden>Account</button>
 </nav>
+<div class="app-error" id="app-error" role="alert" hidden></div>
 <main id="main" hidden>
 
 <section id="tab-overview" role="tabpanel">
+  <div class="card" style="margin-bottom:14px">
+    <h2>System and current activity</h2>
+    <div class="activity" id="activity"><span>Checking service status…</span></div>
+    <div class="msg" id="last-updated"></div>
+  </div>
   <div class="card" style="margin-bottom:14px" id="run-card" hidden>
-    <h2>Run analysis</h2>
+    <h2>Run analysis · administrator</h2>
     <div class="controls">
       <select id="demo-scenario" aria-label="Demo scenario"></select>
       <input id="demo-seed" type="number" min="0" value="7" style="width:90px" aria-label="Seed">
-      <button class="btn primary" id="btn-demo">Run demo</button>
+      <button class="btn primary" id="btn-demo" title="Use generated traffic to demonstrate detection. No network packets are sent.">Run synthetic demo</button>
       <input id="replay-path" placeholder="data/samples/sample.pcap" style="flex:1;min-width:220px" aria-label="File under the data directory">
       <button class="btn" id="btn-replay">Analyse file</button>
       <button class="btn" id="btn-stop">Stop</button>
@@ -167,6 +183,10 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
   </div>
   <div class="grid kpis" id="kpis"></div>
   <p class="muted" id="display-latency">Browser display timing: waiting for new alerts.</p>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Four core detections</h2>
+    <div class="grid product-grid" id="mvp-coverage"></div>
+  </div>
   <div class="grid two" style="margin-top:14px">
     <div class="card"><h2>Alerts by threat class</h2><div class="bars" id="by-class"></div></div>
     <div class="card"><h2>Alerts by severity</h2><div class="bars" id="by-severity"></div></div>
@@ -195,6 +215,7 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
         <select id="f-supp" aria-label="Suppressed alerts"><option value="exclude">Hide suppressed</option>
           <option value="include">Include suppressed</option><option value="only">Only suppressed</option></select>
         <button class="btn" id="btn-filter">Apply</button>
+        <button class="btn" id="btn-reset-filter">Reset filters</button>
       </div>
       <div class="table-wrap"><table><thead><tr><th>Window end</th><th>Severity</th><th>Class</th>
         <th>Source</th><th>Conf.</th><th>Verdict</th></tr></thead><tbody id="feed"></tbody></table></div>
@@ -343,7 +364,8 @@ const CLASSES = ["DDOS_VOLUMETRIC", "DDOS_PROTOCOL", "SYN_FLOOD", "UDP_FLOOD", "
 const SCENARIOS = ["mixed", "ddos_syn", "ddos_udp", "port_scan", "host_sweep", "beacon_30s", "beacon_60s",
   "exfil_episodes", "dga", "dns_tunnel", "encrypted_anomaly", "benign_hard"];
 const PAGE = 25;
-const state = { tab: "overview", offset: 0, total: 0, selected: null, running: false, lastAlertCount: -1 };
+const state = { tab: "overview", offset: 0, total: 0, selected: null, running: false, lastAlertCount: -1,
+  lastRefreshAt: 0, polling: false, healthError: "", statusError: "", viewError: "" };
 const displayOpenedAt = Date.now();
 const displaySamples = new Map();
 function measureDisplayed(alerts) {
@@ -477,6 +499,20 @@ $("btn-signout").addEventListener("click", async () => {
 });
 const qs = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v !== null && v !== undefined)).toString();
 function message(text, isError) { const m = $("run-msg"); m.textContent = text; m.className = "msg" + (isError ? " err" : ""); }
+function renderAppError() {
+  const problems = [state.healthError, state.statusError, state.viewError].filter(Boolean);
+  $("app-error").textContent = problems.join(" · ");
+  $("app-error").hidden = !problems.length;
+}
+function setViewError(text) { state.viewError = text || ""; renderAppError(); }
+function renderActivity(health, status) {
+  const values = [["Service", health.status], ["Storage", (health.components || {}).storage || "unknown"],
+    ["Analysis", status.status || "idle"], ["Input", status.source || "none selected"],
+    ["Run", status.run_id || "none"]];
+  const box = clear($("activity"));
+  values.forEach(([label, value]) => box.append(el("div", {}, el("span", { text: label + ": " }),
+    el("strong", { text: value }))));
+}
 
 // ---------------------------------------------------------------- tabs
 function selectTab(tab) {
@@ -552,6 +588,8 @@ $("clear-form").addEventListener("submit", async (e) => {
     const { body } = await api("/alerts", { method: "DELETE", json: { password: $("clear-password").value } });
     $("clear-dialog").close();
     message("Clear: " + body.deleted + " alerts deleted");
+    state.selected = null;
+    clear($("detail")).append(el("div", { class: "empty", text: "Select an alert to see its evidence." }));
     state.lastAlertCount = -1; poll();
   } catch (err) {
     $("clear-msg").className = "msg err";
@@ -562,6 +600,10 @@ $("clear-form").addEventListener("submit", async (e) => {
   }
 });
 $("btn-filter").addEventListener("click", () => { state.offset = 0; loadFeed(); });
+$("btn-reset-filter").addEventListener("click", () => {
+  $("f-class").value = ""; $("f-sev").value = ""; $("f-src").value = ""; $("f-supp").value = "exclude";
+  state.offset = 0; loadFeed();
+});
 $("pg-prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - PAGE); loadFeed(); });
 $("pg-next").addEventListener("click", () => { if (state.offset + PAGE < state.total) { state.offset += PAGE; loadFeed(); } });
 
@@ -643,31 +685,60 @@ async function loadOverview() {
     ["Process memory", fmtNum(metrics.memory_mb, 0) + " MB"],
   ];
   clear($("kpis")).append(...kpis.map(([l, v]) => el("div", { class: "card kpi" }, el("div", { class: "v", text: v }), el("div", { class: "l", text: l }))));
+  const byClass = summary.by_threat_class || {};
+  const core = [
+    ["DDoS", ["SYN_FLOOD", "UDP_FLOOD", "DDOS_VOLUMETRIC", "DDOS_PROTOCOL"], "Unusual request or traffic floods"],
+    ["Scanning", ["PORT_SCAN", "HOST_SCAN", "RECONNAISSANCE"], "Port and host discovery patterns"],
+    ["Beaconing", ["C2_BEACONING"], "Repeated periodic communication"],
+    ["Exfiltration", ["DATA_EXFILTRATION"], "Unusual outbound data volume"],
+  ];
+  clear($("mvp-coverage")).append(...core.map(([name, classes, description]) => {
+    const count = classes.reduce((sum, cls) => sum + (byClass[cls] || 0), 0);
+    return el("div", { class: "card product-card" }, el("strong", { text: name }),
+      el("div", { class: "count", text: fmtNum(count) + (count === 1 ? " alert" : " alerts") }),
+      el("div", { class: "desc", text: description }));
+  }));
   bars($("by-class"), summary.by_threat_class || {});
   bars($("by-severity"), sev, SEVERITIES, sevColor);
   const tb = clear($("recent"));
-  if (!recent.length) tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "No alerts yet — run a demo or analyse a file." })));
+  if (!recent.length) tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty",
+    text: "No alerts stored. An administrator can start monitoring or analyse a file." })));
   recent.forEach((a) => tb.append(alertRow(a)));
   measureDisplayed(recent);
 }
 
 async function loadFeed() {
+  setViewError("");
   const params = { limit: PAGE, offset: state.offset, threat_class: $("f-class").value, severity: $("f-sev").value,
     source_ip: $("f-src").value.trim(), suppressed: $("f-supp").value };
   try {
     const { body, headers } = await api("/alerts?" + qs(params));
     state.total = Number(headers.get("X-Total-Count") || body.length);
+    if (!body.length && state.offset > 0) {
+      state.offset = state.total ? Math.floor((state.total - 1) / PAGE) * PAGE : 0;
+      return loadFeed();
+    }
     const tb = clear($("feed"));
-    if (!body.length) tb.append(el("tr", {}, el("td", { colspan: 6, class: "empty", text: "No matching alerts" })));
+    if (!body.length) tb.append(el("tr", {}, el("td", { colspan: 6, class: "empty",
+      text: state.total ? "No alerts on this page" : "No matching alerts. Try Reset filters or start an analysis." })));
     const ids = new URLSearchParams(); body.forEach((a) => ids.append("alert_id", a.alert_id));
     const verdicts = body.length ? (await api("/feedback/verdicts?" + ids.toString())).body : {};
     body.forEach((a) => { const tr = alertRow(a, showDetail);
+      if (a.alert_id === state.selected) tr.classList.add("sel");
       tr.append(el("td", { text: (verdicts[a.alert_id] ? VERDICTS[verdicts[a.alert_id]] : "–") + (a.suppressed_by ? " · suppressed" : "") }));
       tb.append(tr); });
+    if (state.selected && !body.some((a) => a.alert_id === state.selected)) {
+      state.selected = null;
+      clear($("detail")).append(el("div", { class: "empty", text: "Select an alert to see its evidence." }));
+    }
     measureDisplayed(body);
     $("page-info").textContent = state.total ? `${state.offset + 1}–${Math.min(state.offset + PAGE, state.total)} of ${fmtNum(state.total)}` : "";
     $("pg-prev").disabled = state.offset === 0; $("pg-next").disabled = state.offset + PAGE >= state.total;
-  } catch (e) { clear($("feed")).append(el("tr", {}, el("td", { colspan: 6, class: "empty", text: e.message }))); }
+  } catch (e) {
+    setViewError("Could not load alerts: " + e.message);
+    clear($("feed")).append(el("tr", {}, el("td", { colspan: 6, class: "empty", text: "Alert feed unavailable" })));
+    return;
+  }
   await loadSuppressions();
   const { body: tl } = await api("/alerts/timeline?bucket_sec=" + pickBucket());
   barChart($("timeline"), tl.buckets.map((b) => ({ ...b, label: fmtTime(b.bucket_start), short: fmtTime(b.bucket_start).slice(11, 16) })),
@@ -677,6 +748,7 @@ async function loadFeed() {
 function pickBucket() { return 60; }
 
 function showDetail(a, tr) {
+  state.selected = a.alert_id;
   document.querySelectorAll("#feed tr").forEach((r) => r.classList.remove("sel"));
   if (tr) tr.classList.add("sel");
   const box = clear($("detail"));
@@ -1044,6 +1116,7 @@ $("pw-form").addEventListener("submit", async (e) => {
 
 async function refreshTab() {
   if (!canRead()) return;
+  setViewError("");
   try {
     if (state.tab === "overview") await loadOverview();
     else if (state.tab === "alerts") await loadFeed();
@@ -1052,34 +1125,51 @@ async function refreshTab() {
     else if (state.tab === "architecture") await loadArchitecture();
     else if (state.tab === "admin") await loadAdmin();
     else if (state.tab === "account") loadAccount();
-  } catch (e) { message("Could not load data — " + e.message, true); }
+    if (!state.viewError) $("last-updated").textContent =
+      "Dashboard refreshed at " + new Date().toLocaleTimeString() + " (local time)";
+  } catch (e) { setViewError("Could not load " + state.tab + ": " + e.message); }
 }
 
 async function poll() {
+  if (state.polling) return;
+  state.polling = true;
   try {
-    const { body: health } = await api("/health");
-    $("hdr-api-dot").className = "dot " + (health.status === "healthy" ? "ok" : "bad");
-    $("hdr-api").textContent = "API " + health.status;
-  } catch (e) {
-    $("hdr-api-dot").className = "dot bad"; $("hdr-api").textContent = "API unreachable";
-    return;
-  }
-  if (!canRead()) return;
-  try {
+    let health;
+    try {
+      health = (await api("/health")).body;
+      $("hdr-api-dot").className = "dot " + (health.status === "healthy" ? "ok" : "bad");
+      $("hdr-api").textContent = "API " + health.status;
+      state.healthError = health.status === "healthy" ? "" :
+        "Service " + health.status + ": " + (health.degraded_components || []).join(", ");
+      renderAppError();
+    } catch (e) {
+      $("hdr-api-dot").className = "dot bad"; $("hdr-api").textContent = "API unavailable";
+      state.healthError = "Service unavailable: " + e.message;
+      renderAppError();
+      return;
+    }
+    if (!canRead()) return;
     const { body: status } = await api("/replay/status");
     state.running = status.status === "running";
+    state.statusError = status.status === "failed" ? "Analysis failed: " + (status.error || "check the service log") : "";
+    renderAppError();
     $("hdr-run-dot").className = "dot " + (state.running ? "run" : status.status === "failed" ? "bad" : "ok");
     $("hdr-run").textContent = status.status + (status.source ? " · " + status.source : "") +
       (status.records_processed ? " · " + fmtNum(status.records_processed) + " records" : "");
     $("hdr-mode").textContent = "mode: " + (status.detection_mode || "rules");
+    renderActivity(health, status);
     if (isAdmin()) await loadLive();
     const dataTab = state.tab !== "admin" && state.tab !== "account";
-    if (dataTab && (state.running || status.run_id !== state.lastRunId || status.alerts_generated !== state.lastAlertCount)) {
+    if (dataTab && (state.running || status.run_id !== state.lastRunId || status.alerts_generated !== state.lastAlertCount ||
+        Date.now() - state.lastRefreshAt >= 15000)) {
       state.lastRunId = status.run_id;
       state.lastAlertCount = status.alerts_generated;
+      state.lastRefreshAt = Date.now();
       await refreshTab();
     }
-  } catch (e) { /* a 401 already switched to the sign-in view */ }
+  } catch (e) {
+    if (canRead()) { state.statusError = "Could not load analysis status: " + e.message; renderAppError(); }
+  } finally { state.polling = false; }
 }
 loadMe().then(() => { refreshTab(); poll(); });
 setInterval(poll, 3000);

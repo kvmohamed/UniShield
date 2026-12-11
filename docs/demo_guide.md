@@ -32,17 +32,17 @@ unishield-admin user create admin --role admin   # once: there are no default ac
 python -m unishield.main              # http://127.0.0.1:8000/dashboard, then sign in
 ```
 
-- **Overview**: pick a scenario (e.g. `ddos_syn`, `beacon_30s`,
-  `encrypted_anomaly`, or `mixed`) and press *Run demo*, or enter a file under
+- **Overview**: see service and run status, then pick a scenario (e.g. `ddos_syn`, `beacon_30s`,
+  `encrypted_anomaly`, or `mixed`) and press *Run synthetic demo*, or enter a file under
   `data/` (e.g. `data/samples/attack_portscan.pcap`) and press *Analyse file*.
-- **Alerts & timeline**: filter alerts, page through them and open one to see
+- **Alerts & timeline**: filter or reset the feed, page through alerts and open one to see
   its evidence, MITRE ATT&CK links and stage timestamps (window closed →
   stored).
 - **Traffic analytics**: flows and bytes per analysis window, top alert
   sources and destinations.
-- **Benchmark & evaluation**: the measured benchmark, live pipeline metrics
+- **Evaluation**: the measured benchmark, live pipeline metrics
   and the model comparison table.
-- **Architecture status**: pipeline stages, safety constraints, trained
+- **Operations**: pipeline stages, safety constraints, trained
   models and per-detector counters.
 
 - **Admin** (administrators): users and roles, password resets, unlocking,
