@@ -194,13 +194,27 @@ The dashboard contrast refinement was also checked in a local browser session.
 The release-candidate workflow now stages the Compose mounts and deployment
 scripts alongside the image archive, then starts the staged bundle and runs its
 smoke check. The first workflow-dispatch run on `844d024` passed and uploaded a
-release-candidate artifact. The next software change adds a Kali desktop
-launcher; its installation and launch still need verification inside Kali.
+release-candidate artifact.
+
+On `bbbfe41`, the [main CI run](https://github.com/kvmohamed/UniShield/actions/runs/48998488906)
+passed all six jobs. The Ubuntu deploy-files job validated the downloadable
+desktop entry, resolved its path from a directory containing spaces and checked
+the launcher branches. The authenticated Compose job created a scheduled SQLite
+backup, copied it to the runner and restored it in a separate Compose project.
+The [release-candidate run](https://github.com/kvmohamed/UniShield/actions/runs/48998519764)
+passed its staged deployment, backup restore and packaging checks. It uploaded
+both `unishield-release-candidate` and the executable-permission-preserving
+`unishield-kali-bundle` tar artifact. A local browser check displayed the new
+Getting started guide and live service/storage/account/backup status in a
+development open-mode preview. Neither the downloadable desktop click nor the
+new scheduled backup has yet been exercised on the user's Kali VM.
 
 ## Release gates still open
 
-1. Run the release-candidate workflow on the current change. Check the refreshed
-   dashboard's four detector scenarios and key analyst/admin flows on Kali.
+1. Install the downloadable Kali bundle on a clean VM and check first-run
+   package setup, administrator creation, shortcut launch, scheduled backup and
+   isolated restore. Check the refreshed dashboard's four detector scenarios
+   and key analyst/admin flows on Kali.
 2. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.
 3. Run a longer soak on deployment hardware to find whether RSS levels off

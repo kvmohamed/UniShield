@@ -49,6 +49,8 @@ Tags are never moved or reused; a broken release gets a new PATCH version.
 Attach to the GitHub release:
 
 - the source archive GitHub generates for the tag;
+- the tested `unishield-kali-bundle.tar.gz` from the release-candidate workflow
+  (contains the desktop installer, Compose files, source, and container image);
 - the `sbom-cyclonedx` artifact of the tagged commit's CI run
   (`unishield-runtime.cdx.json`, `unishield-dev.cdx.json`);
 - `SHA256SUMS` of every attached file, e.g.
