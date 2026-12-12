@@ -31,6 +31,10 @@
   session, that administrator's password again, and CSRF protection.
 - Improve the dashboard with a system activity summary, core detector counts,
   visible service and analysis errors, idle refresh and resettable alert filters.
+- Improve dashboard button/error contrast and show intentionally disabled
+  operations with neutral status dots.
+- Stage a complete Compose release bundle and smoke-test the staged image and
+  files before uploading the release candidate artifact.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

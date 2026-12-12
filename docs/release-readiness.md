@@ -1,4 +1,4 @@
-# Release readiness — development work, 11 December 2026
+# Release readiness — development work, 12 December 2026
 
 The primary deliverable is a deployable college/portfolio application. Research
 evaluation is supporting evidence, not the release objective. The existing MIT
@@ -187,11 +187,17 @@ filter/reset flow, alert details and a synthetic scan demo. This is a local UI
 check; the updated dashboard still needs a Kali visual review.
 The current local regression suite passed with 989 tests, six skipped and six
 performance tests deselected. Dashboard JavaScript syntax, security checks and
-Ruff F/E9 checks passed. Current-head CI remains to be checked after push.
+Ruff F/E9 checks passed. The `1b96c83` main-branch CI run passed, including
+Windows/Linux tests, Compose smoke, virtual capture, PostgreSQL, and audit jobs.
+The dashboard contrast refinement was also checked in a local browser session.
+
+The release-candidate workflow now stages the Compose mounts and deployment
+scripts alongside the image archive, then starts the staged bundle and runs its
+smoke check. This workflow still needs its first run on the current change.
 
 ## Release gates still open
 
-1. Check current-head CI, then check the refreshed
+1. Run the release-candidate workflow on the current change. Check the refreshed
    dashboard's four detector scenarios and key analyst/admin flows on Kali.
 2. Test a real mirror/TAP on the intended host. Virtual capture and switching
    back to normal mode are proven on Kali; physical NIC behavior remains untested.

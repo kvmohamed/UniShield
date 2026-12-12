@@ -25,15 +25,33 @@ jobs:
         run: |
           python -c "import os,tomllib; v=tomllib.load(open('pyproject.toml','rb'))['project']['version']; assert os.environ['GITHUB_REF_NAME']=='v'+v"
       - run: python -m build
-      - name: Build versioned container archive
+      - name: Stage deployable Compose bundle
+        run: |
+          cp Dockerfile .dockerignore requirements.txt pyproject.toml README.md LICENSE .env.example dist/
+          cp docker-compose.yml compose.capture.yml compose.restore-check.yml dist/
+          cp -r src configs data models reports scripts deploy docs dist/
+          test -f dist/data/samples/attack_portscan.pcap
+          test -f dist/scripts/smoke_deployment.py
+          test -f dist/reports/benchmark.json
+          cd dist
+          docker compose config --quiet
+      - name: Build versioned container archive from bundle
         run: |
           VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-          docker build -t "unishield:$VERSION" .
+          docker build -t "unishield:$VERSION" dist
           docker save "unishield:$VERSION" | gzip > dist/unishield-image.tar.gz
-          cp docker-compose.yml compose.capture.yml dist/
-          cp -r configs docs dist/
-          find dist -type f -exec sha256sum {} \; > SHA256SUMS
-          mv SHA256SUMS dist/
+          cd dist
+          find . -type f ! -name SHA256SUMS -exec sha256sum {} \; > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Smoke staged deployment
+        run: |
+          cd dist
+          export UNISHIELD_ADMIN_API_KEY=$(openssl rand -hex 32)
+          docker compose up -d --no-build --wait --wait-timeout 180
+          python scripts/smoke_deployment.py --exercise-demo
+      - name: Stop staged deployment
+        if: always()
+        run: docker compose -f dist/docker-compose.yml down -v
       - uses: actions/upload-artifact@v4
         with:
           name: unishield-release-candidate

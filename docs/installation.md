@@ -108,16 +108,33 @@ authentication, dashboard delivery, and expected detection classes.
 
 ## Offline installation
 
-Build while dependencies are available, then save the image:
+The release-candidate artifact contains a Compose-ready bundle: the source and
+Dockerfile, configuration, sample PCAP, packaged evaluation reports, scripts,
+documentation, and a versioned container archive. Extract it into its own
+directory on the target host. For an offline install, load the image first:
+
+```bash
+docker load -i unishield-image.tar.gz
+docker compose config --quiet
+docker compose run --rm --no-deps api unishield-admin user create admin --role admin
+docker compose up -d --no-build --wait
+```
+
+The account command is needed only for a new installation. For an existing
+installation, retain its named volumes and administrator account. The loaded
+image tag must match `UNISHIELD_VERSION` or the Compose default. Verify the
+artifact's `SHA256SUMS` before loading it.
+
+If preparing an image separately while dependencies are available:
 
 ```bash
 docker save unishield:0.1.0 -o unishield-0.1.0.tar
 ```
 
 Transfer the image, Compose files and configs through your approved mechanism.
-On the target use `docker load -i unishield-0.1.0.tar`, create the administrator,
-then `docker compose up -d --no-build --wait`. Dependencies must already exist;
-offline startup does not download datasets, models or threat feeds.
+On the target use `docker load -i unishield-0.1.0.tar`, create the administrator
+if needed, then `docker compose up -d --no-build --wait`. Offline startup does
+not download datasets, models or threat feeds.
 
 Ordinary `docker compose down` preserves data. **Do not use `down -v` unless the
 installation is disposable: it deletes persistent volumes.**
