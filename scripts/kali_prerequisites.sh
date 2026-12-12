@@ -17,28 +17,38 @@ has_compose() {
   docker compose version >/dev/null 2>&1
 }
 
+has_buildx() {
+  docker buildx version >/dev/null 2>&1
+}
+
 docker_daemon_ready() {
   sudo docker info --format '{{.ServerVersion}}' >/dev/null 2>&1
 }
 
 ensure_kali_docker() {
-  if ! has_docker || ! has_compose; then
+  if ! has_docker || ! has_compose || ! has_buildx; then
     if ! is_kali; then
-      printf 'Docker Engine and Compose are required. Automatic package installation is supported on Kali only.\n' >&2
+      printf 'Docker Engine, Compose and Buildx are required. Automatic package installation is supported on Kali only.\n' >&2
       return 1
     fi
     printf 'Installing missing Docker components from the Kali package repository...\n'
     sudo -v
     sudo apt-get update
+    local -a packages=()
     if ! has_docker; then
-      sudo apt-get install -y docker.io docker-compose
-    else
-      sudo apt-get install -y docker-compose
+      packages+=(docker.io)
     fi
+    if ! has_compose; then
+      packages+=(docker-compose)
+    fi
+    if ! has_buildx; then
+      packages+=(docker-buildx)
+    fi
+    sudo apt-get install -y "${packages[@]}"
   fi
 
-  if ! has_docker || ! has_compose; then
-    printf 'Docker Engine or Compose is still unavailable after setup.\n' >&2
+  if ! has_docker || ! has_compose || ! has_buildx; then
+    printf 'Docker Engine, Compose or Buildx is still unavailable after setup.\n' >&2
     return 1
   fi
 

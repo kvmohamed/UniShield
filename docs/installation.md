@@ -48,7 +48,8 @@ bash scripts/install_kali_launcher.sh
 
 You can add `--start` to install and launch in the same command. Then
 double-click **UniShield** on the desktop or in the applications menu. A terminal
-window asks for sudo access, installs `docker.io` and `docker-compose` from Kali's
+window asks for sudo access, installs missing `docker.io`, `docker-compose` and
+`docker-buildx` packages from Kali's
 package repository if missing, starts the Docker service, builds the current checkout,
 creates the first administrator only when the database has no users, waits for
 Compose and the API to be healthy, then opens the dashboard. On later clicks it

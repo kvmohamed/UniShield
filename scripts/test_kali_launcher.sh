@@ -7,7 +7,7 @@ calls="$test_dir/calls"
 
 cat > "$test_dir/docker" <<'EOF'
 #!/usr/bin/env bash
-[[ "$*" == 'compose version' ]]
+[[ "$*" == 'compose version' || "$*" == 'buildx version' ]]
 EOF
 cat > "$test_dir/sudo" <<'EOF'
 #!/usr/bin/env bash
