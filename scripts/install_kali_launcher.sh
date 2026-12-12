@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --start ) ]]; then
+  printf 'Usage: bash scripts/install_kali_launcher.sh [--start]\n' >&2
+  exit 2
+fi
+
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 bin_dir="$HOME/.local/bin"
 menu_dir="$HOME/.local/share/applications"
@@ -29,4 +34,7 @@ chmod 755 "$desktop"
 install -m 755 "$desktop" "$desktop_dir/UniShield.desktop"
 
 printf 'Installed UniShield in the applications menu and on the desktop.\n'
-printf 'Double-click UniShield. The first run may ask for sudo and an admin password.\n'
+printf 'Double-click UniShield. On a fresh Kali system it installs Docker, then asks for sudo and an admin password.\n'
+if [[ ${1:-} == --start ]]; then
+  exec bash "$repo_dir/scripts/launch_kali.sh"
+fi

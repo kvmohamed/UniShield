@@ -32,6 +32,8 @@ jobs:
           cp -r src configs data models reports scripts deploy docs dist/
           test -f dist/data/samples/attack_portscan.pcap
           test -f dist/scripts/smoke_deployment.py
+          test -f dist/scripts/kali_prerequisites.sh
+          bash -n dist/scripts/launch_kali.sh dist/scripts/install_kali_launcher.sh dist/scripts/kali_prerequisites.sh
           test -f dist/reports/benchmark.json
           cd dist
           docker compose config --quiet

@@ -181,13 +181,15 @@ jobs:
 
       - name: Check and install Kali desktop launcher
         run: |
-          bash -n scripts/launch_kali.sh scripts/install_kali_launcher.sh
+          bash -n scripts/launch_kali.sh scripts/install_kali_launcher.sh scripts/kali_prerequisites.sh scripts/test_kali_prerequisites.sh
+          bash scripts/test_kali_prerequisites.sh
           test_home=$(mktemp -d)
           HOME="$test_home" bash scripts/install_kali_launcher.sh
           test -x "$test_home/.local/bin/unishield-launch"
           test -x "$test_home/Desktop/UniShield.desktop"
           grep -q '^Terminal=true$' "$test_home/Desktop/UniShield.desktop"
           grep -q '^Icon=.*/deploy/unishield-icon.svg$' "$test_home/Desktop/UniShield.desktop"
+          HOME="$test_home" bash scripts/install_kali_launcher.sh
 
       - name: systemd-analyze verify the unit
         run: |

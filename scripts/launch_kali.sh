@@ -3,6 +3,8 @@ set -Eeuo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo_dir"
+# shellcheck source=kali_prerequisites.sh
+source "$repo_dir/scripts/kali_prerequisites.sh"
 
 pause_on_error() {
   status=$?
@@ -13,20 +15,7 @@ pause_on_error() {
 trap pause_on_error ERR
 
 printf 'Starting UniShield from %s\n' "$repo_dir"
-if ! command -v docker >/dev/null 2>&1; then
-  printf 'Docker is not installed. See docs/installation.md.\n' >&2
-  false
-fi
-if ! docker compose version >/dev/null 2>&1; then
-  printf 'Docker Compose is not available. See docs/installation.md.\n' >&2
-  false
-fi
-
-sudo -v
-if command -v systemctl >/dev/null 2>&1 && ! sudo systemctl is-active --quiet docker; then
-  sudo systemctl start docker
-fi
-sudo docker info --format '{{.ServerVersion}}' >/dev/null
+ensure_kali_docker
 sudo docker compose config --quiet
 sudo docker compose build
 
