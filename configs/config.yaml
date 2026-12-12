@@ -74,6 +74,12 @@ retention:
   alert_days: null                  # delete alerts stored more than N days ago (null: keep; audit log is never purged)
   interval_minutes: 60              # housekeeping interval (retention, expired sessions)
 
+backup:
+  enabled: false                    # Compose enables local SQLite online backups
+  directory: "./data/backups"       # Compose overrides this with a separate named volume
+  interval_hours: 24
+  keep: 14                          # newest verified copies retained
+
 processing:
   # Windows are aligned to a grid in traffic time: every slide_interval_sec a
   # window covering the previous window_size_sec closes and is analysed.

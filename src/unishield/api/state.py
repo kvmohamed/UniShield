@@ -49,6 +49,7 @@ from unishield.processing.pipeline import Pipeline
 from unishield.processing.state_store import PipelineStateStore
 from unishield.schemas.alert import Alert
 from unishield.storage import AlertRepository, AuditLog, AuditQuery, migrate
+from unishield.storage.backup import SQLiteBackupManager
 from unishield.storage.feedback import FeedbackStore, SuppressionStore
 from unishield.storage.retention import MaintenanceWorker, housekeeping
 
@@ -87,6 +88,9 @@ def config_summary(config: UnishieldConfig) -> dict[str, Any]:
         "cors_origins": list(config.api.cors_origins),
         "database_backend": config.database.url.split(":", 1)[0].split("+", 1)[0],
         "alert_retention_days": config.retention.alert_days,
+        "backup_enabled": config.backup.enabled,
+        "backup_interval_hours": config.backup.interval_hours if config.backup.enabled else None,
+        "backup_keep": config.backup.keep if config.backup.enabled else None,
         "detection_mode": config.models.detection_mode,
         "anonymize_ips": config.security.anonymize_ips,
     }
@@ -111,6 +115,7 @@ class AppContext:
         self.reader = None
         self.thread: Optional[threading.Thread] = None
         self.maintenance: Optional[MaintenanceWorker] = None
+        self.backups: Optional[SQLiteBackupManager] = None
         self._model_status: Optional[str] = None
         self.learning: Optional[dict[str, Any]] = None
         self._learner = None
@@ -351,13 +356,24 @@ class AppContext:
 
         self.audit.record("system.start", details=dict(summary, version=__version__, changed_since_last_start=changed))
         self._model_status = self._check_models()
+        if config.backup.enabled:
+            if self.repository.backend != "sqlite":
+                raise RuntimeError("Scheduled backups support SQLite only; disable backup.enabled for PostgreSQL")
+            database_path = self.repository.engine.url.database
+            if not database_path or database_path == ":memory:":
+                raise RuntimeError("Scheduled backups require an on-disk SQLite database")
+            self.backups = SQLiteBackupManager(database_path, config.backup.directory,
+                                               config.backup.interval_hours, config.backup.keep)
         self.maintenance = MaintenanceWorker(self.housekeeping, config.retention.interval_minutes * 60)
         self.maintenance.start()
 
     def housekeeping(self) -> dict[str, Any]:
         config = get_config()
-        return housekeeping(self.repository, self.accounts, self.audit, config.retention.alert_days,
-                            config.auth.session_idle_minutes)
+        result = housekeeping(self.repository, self.accounts, self.audit, config.retention.alert_days,
+                              config.auth.session_idle_minutes)
+        if self.backups is not None:
+            result["backup"] = self.backups.run_if_due()
+        return result
 
     def shutdown(self, timeout: float) -> dict[str, Any]:
         """Stop housekeeping and any replay (waiting up to ``timeout`` s), record the stop, release the database."""
@@ -437,6 +453,21 @@ class AppContext:
             degraded.append("housekeeping")
         else:
             components["housekeeping"] = "ok" + ("" if config.retention.alert_days else " (alert retention off)")
+
+        if not config.backup.enabled:
+            components["backup"] = "disabled"
+        elif self.backups is None:
+            components["backup"] = "not started"
+            degraded.append("backup")
+        else:
+            backup = self.backups.status()
+            if backup["last_error"]:
+                components["backup"] = "failing: " + backup["last_error"]
+                degraded.append("backup")
+            elif backup["count"]:
+                components["backup"] = f"ok ({backup['count']} local copies)"
+            else:
+                components["backup"] = "pending first copy"
 
         replay = self.replay["status"]
         components["replay"] = replay

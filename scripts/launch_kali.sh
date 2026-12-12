@@ -17,7 +17,12 @@ trap pause_on_error ERR
 printf 'Starting UniShield from %s\n' "$repo_dir"
 ensure_kali_docker
 sudo docker compose config --quiet
-sudo docker compose build
+if [[ -f "$repo_dir/unishield-image.tar.gz" ]]; then
+  printf 'Loading the bundled UniShield container image...\n'
+  sudo docker load -i "$repo_dir/unishield-image.tar.gz"
+else
+  sudo docker compose build
+fi
 
 users=$(sudo docker compose run --rm --no-deps api unishield-admin user list)
 if grep -q '^No users\.' <<< "$users"; then

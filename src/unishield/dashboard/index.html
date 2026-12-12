@@ -147,6 +147,7 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
 </div>
 <nav role="tablist" aria-label="Dashboard sections" id="tabs" hidden>
   <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+  <button role="tab" data-tab="start" aria-selected="false">Getting started</button>
   <button role="tab" data-tab="alerts" aria-selected="false">Alerts &amp; timeline</button>
   <button role="tab" data-tab="traffic" aria-selected="false">Traffic analytics</button>
   <button role="tab" data-tab="architecture" aria-selected="false">Operations</button>
@@ -158,6 +159,11 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
 <main id="main" hidden>
 
 <section id="tab-overview" role="tabpanel">
+  <div class="card" id="first-run-banner" style="margin-bottom:14px" hidden>
+    <h2>Ready for your first analysis</h2>
+    <p class="muted">Start with the included PCAP to check the pipeline, then choose your own authorised input.</p>
+    <button class="btn primary" id="btn-open-guide">Open getting started</button>
+  </div>
   <div class="card" style="margin-bottom:14px">
     <h2>System and current activity</h2>
     <div class="activity" id="activity"><span>Checking service status…</span></div>
@@ -198,6 +204,36 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
     <div class="table-wrap"><table><thead><tr><th>Window end</th><th>Severity</th><th>Class</th>
       <th>Source</th><th>Destination</th><th>Confidence</th><th>Detector</th></tr></thead>
       <tbody id="recent"></tbody></table></div>
+  </div>
+</section>
+
+<section id="tab-start" role="tabpanel" hidden>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Getting started</h2>
+    <p>UniShield reads local captures or receive-only inputs and stores alerts here. Start with the included sample to check this installation.</p>
+    <div class="activity" id="start-status"><span>Checking service status…</span></div>
+  </div>
+  <div class="grid two">
+    <div class="card">
+      <h2>1 · Check the installation</h2>
+      <p>Service and storage must be healthy. An administrator must be available before starting analysis. The Operations tab explains any degraded component.</p>
+      <button class="btn" id="btn-start-operations">View operations</button>
+    </div>
+    <div class="card">
+      <h2>2 · Try the included PCAP</h2>
+      <p>As an administrator, analyse <code>data/samples/attack_portscan.pcap</code>. A PORT_SCAN alert should appear in Alerts &amp; timeline. Existing alerts stay stored.</p>
+      <button class="btn primary" id="btn-start-sample">Prepare sample analysis</button>
+    </div>
+    <div class="card">
+      <h2>3 · Choose your own input</h2>
+      <p>Use PCAP/Zeek/flow files for replay, receive NetFlow/IPFIX, follow Zeek logs, or connect a dedicated addressless mirror/TAP interface. Start live input only on traffic you are authorised to observe.</p>
+      <button class="btn" id="btn-start-input">Open analysis controls</button>
+    </div>
+    <div class="card">
+      <h2>4 · Set the monitored network</h2>
+      <p>Before interpreting direction or exfiltration alerts, set <code>network.home_networks</code> in <code>configs/config.yaml</code> to your own subnets and restart UniShield. Review backup status in Operations.</p>
+      <button class="btn" id="btn-start-backup">Check backup status</button>
+    </div>
   </div>
 </section>
 
@@ -466,6 +502,8 @@ function applyAuth() {
   $("tabs").hidden = !reader;
   $("main").hidden = !reader;
   $("run-card").hidden = !isAdmin();
+  $("btn-start-sample").hidden = !isAdmin();
+  $("btn-start-input").hidden = !isAdmin();
   $("btn-clear").hidden = !(isAdmin() && hasSession());
   document.querySelector('nav button[data-tab="admin"]').hidden = !(isAdmin() && hasSession());
   document.querySelector('nav button[data-tab="account"]').hidden = !hasSession();
@@ -515,6 +553,15 @@ function renderActivity(health, status) {
   values.forEach(([label, value]) => box.append(el("div", {}, el("span", { text: label + ": " }),
     el("strong", { text: value }))));
 }
+function renderGettingStarted(health, status) {
+  const values = [["Service", health.status], ["Storage", (health.components || {}).storage || "unknown"],
+    ["Accounts", (health.components || {}).accounts || "unknown"],
+    ["Backup", (health.components || {}).backup || "unknown"],
+    ["Analysis", status.status || "idle"]];
+  const box = clear($("start-status"));
+  values.forEach(([label, value]) => box.append(el("div", {}, el("span", { text: label + ": " }),
+    el("strong", { text: value }))));
+}
 
 // ---------------------------------------------------------------- tabs
 function selectTab(tab) {
@@ -526,6 +573,16 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   selectTab(b.dataset.tab);
   refreshTab();
 }));
+$("btn-open-guide").addEventListener("click", () => selectTab("start"));
+$("btn-start-operations").addEventListener("click", () => { selectTab("architecture"); refreshTab(); });
+$("btn-start-backup").addEventListener("click", () => { selectTab("architecture"); refreshTab(); });
+function openAnalysisControls(sample) {
+  if (sample) $("replay-path").value = "data/samples/attack_portscan.pcap";
+  selectTab("overview");
+  if (isAdmin()) (sample ? $("btn-replay") : $("replay-path")).focus();
+}
+$("btn-start-sample").addEventListener("click", () => openAnalysisControls(true));
+$("btn-start-input").addEventListener("click", () => openAnalysisControls(false));
 
 // ---------------------------------------------------------------- controls
 SCENARIOS.forEach((s) => $("demo-scenario").append(el("option", { value: s, text: s })));
@@ -677,6 +734,7 @@ async function loadOverview() {
   const [{ body: summary }, { body: metrics }, { body: recent }] = await Promise.all([
     api("/alerts/summary"), api("/metrics"), api("/alerts?" + qs({ limit: 10 }))]);
   const sev = summary.by_severity || {};
+  $("first-run-banner").hidden = (summary.total_alerts || 0) > 0 || (metrics.total_records_ingested || 0) > 0;
   const kpis = [
     ["Alerts stored", fmtNum(summary.total_alerts)],
     ["Critical / high", fmtNum((sev.CRITICAL || 0) + (sev.HIGH || 0))],
@@ -1160,6 +1218,7 @@ async function poll() {
       (status.records_processed ? " · " + fmtNum(status.records_processed) + " records" : "");
     $("hdr-mode").textContent = "mode: " + (status.detection_mode || "rules");
     renderActivity(health, status);
+    renderGettingStarted(health, status);
     if (isAdmin()) await loadLive();
     const dataTab = state.tab !== "admin" && state.tab !== "account";
     if (dataTab && (state.running || status.run_id !== state.lastRunId || status.alerts_generated !== state.lastAlertCount ||

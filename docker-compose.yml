@@ -26,6 +26,7 @@ services:
       - unishield-state:/app/state       # alert database (SQLite) and detector state snapshot
       - unishield-exports:/app/exports   # JSON lines / CEF / STIX export files
       - unishield-logs:/app/logs
+      - unishield-backups:/app/backups
     environment:
       UNISHIELD_ENV: production
       UNISHIELD_AUTH_MODE: accounts
@@ -38,6 +39,10 @@ services:
       UNISHIELD_EXPORT_DIR: /app/exports
       UNISHIELD_EXPORT_CONTINUOUS: ${UNISHIELD_EXPORT_CONTINUOUS:-false}
       UNISHIELD_ALERT_RETENTION_DAYS: ${UNISHIELD_ALERT_RETENTION_DAYS:-}
+      UNISHIELD_BACKUP_ENABLED: ${UNISHIELD_BACKUP_ENABLED:-true}
+      UNISHIELD_BACKUP_DIR: /app/backups
+      UNISHIELD_BACKUP_INTERVAL_HOURS: ${UNISHIELD_BACKUP_INTERVAL_HOURS:-24}
+      UNISHIELD_BACKUP_KEEP: ${UNISHIELD_BACKUP_KEEP:-14}
       UNISHIELD_API_DOCS: "false"
     read_only: true
     tmpfs:
@@ -63,3 +68,4 @@ volumes:
   unishield-state:
   unishield-exports:
   unishield-logs:
+  unishield-backups:

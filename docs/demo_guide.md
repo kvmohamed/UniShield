@@ -35,6 +35,8 @@ python -m unishield.main              # http://127.0.0.1:8000/dashboard, then si
 - **Overview**: see service and run status, then pick a scenario (e.g. `ddos_syn`, `beacon_30s`,
   `encrypted_anomaly`, or `mixed`) and press *Run synthetic demo*, or enter a file under
   `data/` (e.g. `data/samples/attack_portscan.pcap`) and press *Analyse file*.
+- **Getting started**: check service, storage, accounts and backup readiness;
+  prepare the included scan PCAP before selecting a live input.
 - **Alerts & timeline**: filter or reset the feed, page through alerts and open one to see
   its evidence, MITRE ATT&CK links and stage timestamps (window closed →
   stored).

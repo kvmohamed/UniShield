@@ -158,6 +158,9 @@ def architecture(ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
              "detail": f"mode {pipeline.detection_mode if pipeline else config.models.detection_mode}"},
             {"name": "storage", "status": "connected" if db_ok else "unavailable",
              "detail": f"{ctx.repository.backend}, {ctx.repository.count()} alerts"},
+            {"name": "backup", "status": "enabled" if ctx.backups else "disabled",
+             "detail": (f"{ctx.backups.status()['count']} local verified copies; "
+                        f"latest {ctx.backups.status()['latest'] or 'pending'}") if ctx.backups else "not configured"},
             {"name": "state", "status": "enabled" if config.state.enabled else "disabled",
              "detail": _state_detail(ctx, config)},
             {"name": "api", "status": "running", "detail": f"auth mode: {auth_mode()}"},

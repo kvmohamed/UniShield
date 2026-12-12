@@ -50,6 +50,8 @@ jobs:
           PY
           docker cp unishield-api:/app/state/ci-backup.db "$RUNNER_TEMP/unishield-ci-backup.db"
           bash scripts/verify_compose_restore.sh "$RUNNER_TEMP/unishield-ci-backup.db"
+      - name: Verify scheduled backup in a separate Compose service
+        run: bash scripts/verify_latest_backup.sh
       - name: Container logs
         if: always()
         run: docker compose logs --no-color
@@ -181,6 +183,9 @@ jobs:
 
       - name: Check and install Kali desktop launcher
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq desktop-file-utils >/dev/null
+          desktop-file-validate Install-UniShield.desktop
+          python3 scripts/test_bundle_installer.py
           bash -n scripts/launch_kali.sh scripts/install_kali_launcher.sh scripts/kali_prerequisites.sh scripts/test_kali_prerequisites.sh scripts/test_kali_launcher.sh
           bash scripts/test_kali_prerequisites.sh
           bash scripts/test_kali_launcher.sh

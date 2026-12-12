@@ -50,6 +50,26 @@ down preserve them. Stop the service before copying the entire database volume
 with your backup tool. Protect backups: they contain network metadata and accounts.
 Test restore in a separate installation, never over a running database.
 
+The standard Compose deployment now creates an online SQLite backup on service
+startup and then roughly every 24 hours while the API runs. It checks SQLite
+integrity and restores each copy to a temporary local database before publishing
+it. The newest 14 copies are kept in the separate `unishield-backups` named volume.
+`/health` reports backup
+failures as degraded. Set `UNISHIELD_BACKUP_ENABLED=false` when using PostgreSQL
+or another backup process; change the interval and count through
+`UNISHIELD_BACKUP_INTERVAL_HOURS` and `UNISHIELD_BACKUP_KEEP`.
+
+To copy the newest scheduled backup to the Kali host and test a separate
+Compose service restore, run from the repository root:
+
+```bash
+bash scripts/verify_latest_backup.sh
+```
+
+The protected host copy remains under `~/unishield-backups`. Keep another copy
+away from the same machine to survive disk or VM loss. Automatic copies inside
+Docker volumes alone do not provide disaster recovery.
+
 For a running Compose installation, make a consistent SQLite backup through the
 online backup API, then copy it to the host. The staging file belongs in the
 persistent state volume: `/tmp` is a tmpfs and disappears if Compose recreates

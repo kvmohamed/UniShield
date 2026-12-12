@@ -27,8 +27,8 @@ COPY configs ./configs
 # /app/exports the analyst-side export files: they are created here so the
 # named volumes mounted on them inherit this ownership.
 RUN useradd --create-home --uid 10001 unishield \
-    && mkdir -p logs data state exports \
-    && chown -R unishield:unishield /app/logs /app/state /app/exports
+    && mkdir -p logs data state exports backups \
+    && chown -R unishield:unishield /app/logs /app/state /app/exports /app/backups
 USER unishield
 
 # Listen on all container interfaces; publish the port on the host's

@@ -27,7 +27,7 @@ Exec="$launcher"
 Path=$repo_dir
 Icon=$repo_dir/deploy/unishield-icon.svg
 Terminal=true
-Categories=Network;Security;
+Categories=Network;
 StartupNotify=true
 EOF
 chmod 755 "$desktop"

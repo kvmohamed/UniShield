@@ -39,6 +39,8 @@
   starts and health-checks Compose, then opens the dashboard.
 - Install missing Docker Engine and Compose packages from Kali's repository on
   first launch, while preserving existing installation and data on later runs.
+- Add a downloadable Kali desktop installer entry, a Getting started dashboard
+  guide, and scheduled local SQLite backups with integrity and restore checks.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

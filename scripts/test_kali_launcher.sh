@@ -48,4 +48,16 @@ fi
 grep -q '^docker compose up -d --no-build --wait --wait-timeout 180$' "$calls"
 grep -q '^open http://127.0.0.1:8000/dashboard$' "$calls"
 
+mkdir -p "$test_dir/bundle/scripts"
+cp "$repo_dir/scripts/launch_kali.sh" "$repo_dir/scripts/kali_prerequisites.sh" "$test_dir/bundle/scripts/"
+: > "$test_dir/bundle/unishield-image.tar.gz"
+: > "$calls"
+PATH="$test_dir:$PATH" UNISHIELD_TEST_CALLS="$calls" UNISHIELD_TEST_USERS=existing \
+  bash "$test_dir/bundle/scripts/launch_kali.sh" > "$test_dir/bundle-output"
+grep -q '^docker load -i .*unishield-image.tar.gz$' "$calls"
+if grep -q '^docker compose build$' "$calls"; then
+  printf 'Bundle unexpectedly built instead of loading its image\n' >&2
+  exit 1
+fi
+
 printf 'Kali launch branches OK\n'

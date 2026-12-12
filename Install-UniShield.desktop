@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install UniShield
+Comment=Install and start the local UniShield dashboard
+Exec=python3 -c "import os,sys;from urllib.parse import urlparse,unquote;p=sys.argv[1];p=unquote(urlparse(p).path) if p.startswith('file:') else p;os.execv('/bin/bash',['bash',os.path.join(os.path.dirname(p),'scripts/install_kali_launcher.sh'),'--start'])" %k
+Icon=utilities-terminal
+Terminal=true
+Categories=Network;
+StartupNotify=true

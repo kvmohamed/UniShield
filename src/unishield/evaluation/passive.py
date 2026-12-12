@@ -31,9 +31,9 @@ FORBIDDEN_CALLS = {
     # processes
     "system", "popen", "Popen", "spawnl", "execv", "execve",
 }
-# Receiver.method calls that share a forbidden name but are local: SQLAlchemy
-# engines connect to the configured database (SQLite file by default).
-ALLOWED_DOTTED_CALLS = {"self.engine.connect", "engine.connect"}
+# Calls that share a network-socket name but open local database connections.
+# sqlite3.connect is used only for the on-disk SQLite backup and restore check.
+ALLOWED_DOTTED_CALLS = {"self.engine.connect", "engine.connect", "sqlite3.connect"}
 
 # The one module allowed to open outbound connections (analyst side only),
 # and exactly what it may use.

@@ -189,6 +189,14 @@ class RetentionConfig(BaseModel):
     interval_minutes: int = Field(default=60, ge=1, le=10_080)
 
 
+class BackupConfig(BaseModel):
+    """Local SQLite online backups; disabled unless the deployment opts in."""
+    enabled: bool = False
+    directory: str = "./data/backups"
+    interval_hours: int = Field(default=24, ge=1, le=720)
+    keep: int = Field(default=14, ge=1, le=365)
+
+
 class DatabaseConfig(BaseModel):
     url: str = "sqlite:///./data/unishield.db"
     echo: bool = False
@@ -514,6 +522,7 @@ class UnishieldConfig(BaseModel):
     tls: TLSConfig = TLSConfig()
     database: DatabaseConfig = DatabaseConfig()
     retention: RetentionConfig = RetentionConfig()
+    backup: BackupConfig = BackupConfig()
     processing: ProcessingConfig = ProcessingConfig()
     ingest: IngestConfig = IngestConfig()
     network: NetworkConfig = NetworkConfig()
@@ -570,6 +579,10 @@ ENV_OVERRIDES: dict[str, tuple[str, ...]] = {
     "UNISHIELD_DETECTION_MODE": ("models", "detection_mode"),
     "UNISHIELD_DB_URL": ("database", "url"),
     "UNISHIELD_ALERT_RETENTION_DAYS": ("retention", "alert_days"),
+    "UNISHIELD_BACKUP_ENABLED": ("backup", "enabled"),
+    "UNISHIELD_BACKUP_DIR": ("backup", "directory"),
+    "UNISHIELD_BACKUP_INTERVAL_HOURS": ("backup", "interval_hours"),
+    "UNISHIELD_BACKUP_KEEP": ("backup", "keep"),
     "UNISHIELD_ADMIN_API_KEY": ("api", "admin_api_key"),
     "UNISHIELD_EXPORT_DIR": ("export", "directory"),
     "UNISHIELD_EXPORT_CONTINUOUS": ("export", "continuous"),

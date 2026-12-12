@@ -39,8 +39,16 @@ Docker logs rotate at 10 MB with three files retained.
 
 ### One-click Kali launcher
 
-After cloning the repository or extracting the release bundle, install the
-desktop launcher once:
+Download the `unishield-kali-bundle` workflow artifact, extract its ZIP and
+then extract the contained `.tar.gz` to a permanent directory on a Kali desktop.
+The tar archive preserves executable permissions. Open
+**Install-UniShield.desktop** once. The desktop environment may ask you to trust
+the downloaded launcher. It installs the regular UniShield shortcut and starts
+the application. Subsequent launches use the **UniShield** desktop or menu icon.
+Do not move the extracted directory after installing its shortcut.
+
+From a Git checkout, or if the desktop environment cannot launch the installer,
+install the desktop shortcut from the repository directory with:
 
 ```bash
 bash scripts/install_kali_launcher.sh
@@ -49,16 +57,17 @@ bash scripts/install_kali_launcher.sh
 You can add `--start` to install and launch in the same command. Then
 double-click **UniShield** on the desktop or in the applications menu. A terminal
 window asks for sudo access, installs missing `docker.io`, `docker-compose` and
-`docker-buildx` packages from Kali's
-package repository if missing, starts the Docker service, builds the current checkout,
+`docker-buildx` packages from Kali's package repository if missing, starts the
+Docker service, loads the bundled image or builds a Git checkout,
 creates the first administrator only when the database has no users, waits for
 Compose and the API to be healthy, then opens the dashboard. On later clicks it
 keeps existing named volumes and accounts. A failed start leaves the terminal
 open with an error message. The launcher does not pull code from the internet or
 start packet capture; use the dashboard to start an authorized input.
 
-The first setup needs internet access for Kali packages and the container image,
-and a Kali user who can use `sudo`. The script does not add the user to the
+The first setup needs internet access for missing Kali packages. A Git checkout
+also needs network access to build its image; the release bundle includes one.
+The Kali user must be able to use `sudo`. The script does not add the user to the
 `docker` group. A downloaded archive still has to be extracted, or the repository
 cloned, before the desktop shortcut can be installed.
 

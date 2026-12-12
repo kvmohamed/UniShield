@@ -29,10 +29,13 @@ jobs:
         run: |
           cp Dockerfile .dockerignore requirements.txt pyproject.toml README.md LICENSE .env.example dist/
           cp docker-compose.yml compose.capture.yml compose.restore-check.yml dist/
+          cp Install-UniShield.desktop dist/
           cp -r src configs data models reports scripts deploy docs dist/
           test -f dist/data/samples/attack_portscan.pcap
           test -f dist/scripts/smoke_deployment.py
           test -f dist/scripts/kali_prerequisites.sh
+          test -f dist/scripts/verify_latest_backup.sh
+          test -f dist/Install-UniShield.desktop
           bash -n dist/scripts/launch_kali.sh dist/scripts/install_kali_launcher.sh dist/scripts/kali_prerequisites.sh
           test -f dist/reports/benchmark.json
           cd dist
@@ -51,11 +54,19 @@ jobs:
           export UNISHIELD_ADMIN_API_KEY=$(openssl rand -hex 32)
           docker compose up -d --no-build --wait --wait-timeout 180
           python scripts/smoke_deployment.py --exercise-demo
+          bash scripts/verify_latest_backup.sh
       - name: Stop staged deployment
         if: always()
         run: docker compose -f dist/docker-compose.yml down -v
+      - name: Package Kali bundle with executable permissions
+        run: tar -C dist -czf unishield-kali-bundle.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
           name: unishield-release-candidate
           path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unishield-kali-bundle
+          path: unishield-kali-bundle.tar.gz
           if-no-files-found: error
