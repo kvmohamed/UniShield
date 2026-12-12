@@ -17,6 +17,7 @@ jobs:
         run: |
           echo "UNISHIELD_ADMIN_API_KEY=$(openssl rand -hex 32)" >> .env
           docker compose config --quiet
+          test "$(docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')" = unishield
           docker compose up --build -d --wait --wait-timeout 180
       - name: Exercise API, detection and persistence
         run: |

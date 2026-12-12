@@ -11,6 +11,10 @@
 # For access from other machines put a TLS reverse proxy in front
 # (deploy/nginx, deploy/caddy) and see docs/deployment.md.
 
+# Keep the data volumes stable when a Git checkout is replaced by a downloaded
+# bundle in a differently named directory. Explicit -p still isolates tests.
+name: unishield
+
 services:
   api:
     build: .

@@ -41,6 +41,8 @@
   first launch, while preserving existing installation and data on later runs.
 - Add a downloadable Kali desktop installer entry, a Getting started dashboard
   guide, and scheduled local SQLite backups with integrity and restore checks.
+- Pin the Compose project name so replacing a checkout with an extracted bundle
+  keeps the same alert, export, log and backup volumes.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

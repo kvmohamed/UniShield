@@ -46,6 +46,9 @@ The tar archive preserves executable permissions. Open
 the downloaded launcher. It installs the regular UniShield shortcut and starts
 the application. Subsequent launches use the **UniShield** desktop or menu icon.
 Do not move the extracted directory after installing its shortcut.
+The Compose project is named `unishield`, so an updated bundle in a new
+directory uses the same named data volumes. Keep only one UniShield service
+running on the host and retain the old bundle until the new one is verified.
 
 From a Git checkout, or if the desktop environment cannot launch the installer,
 install the desktop shortcut from the repository directory with:
