@@ -37,6 +37,26 @@ Read `/health` JSON as well as container status: missing administrator/model or
 failed analysis is degraded; database failure is unhealthy (HTTP 503).
 Docker logs rotate at 10 MB with three files retained.
 
+### One-click Kali launcher
+
+After cloning the repository, install the desktop launcher once:
+
+```bash
+bash scripts/install_kali_launcher.sh
+```
+
+Double-click **UniShield** on the desktop or in the applications menu. A terminal
+window asks for sudo access, starts Docker if needed, builds the current checkout,
+creates the first administrator only when the database has no users, waits for
+Compose and the API to be healthy, then opens the dashboard. On later clicks it
+keeps existing named volumes and accounts. A failed start leaves the terminal
+open with an error message. The launcher does not pull code from the internet or
+start packet capture; use the dashboard to start an authorized input.
+
+If the desktop environment asks whether to trust the new launcher, allow it
+once. On Kali, the graphical launcher requires an active desktop session;
+headless servers should use the standard Compose commands above.
+
 ## Live flow exports and Zeek
 
 The default UDP collector binds container loopback. For external exporters, set

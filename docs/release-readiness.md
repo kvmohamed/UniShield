@@ -193,7 +193,9 @@ The dashboard contrast refinement was also checked in a local browser session.
 
 The release-candidate workflow now stages the Compose mounts and deployment
 scripts alongside the image archive, then starts the staged bundle and runs its
-smoke check. This workflow still needs its first run on the current change.
+smoke check. The first workflow-dispatch run on `844d024` passed and uploaded a
+release-candidate artifact. The next software change adds a Kali desktop
+launcher; its installation and launch still need verification inside Kali.
 
 ## Release gates still open
 

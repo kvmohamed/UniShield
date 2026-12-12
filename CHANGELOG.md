@@ -35,6 +35,8 @@
   operations with neutral status dots.
 - Stage a complete Compose release bundle and smoke-test the staged image and
   files before uploading the release candidate artifact.
+- Add a Kali desktop launcher that checks Docker, bootstraps the first admin,
+  starts and health-checks Compose, then opens the dashboard.
 
 The current local suite passed with 989 tests and six skipped; all six
 performance tests passed separately. Kali Compose replay, virtual capture and

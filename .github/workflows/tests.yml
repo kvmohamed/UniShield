@@ -179,6 +179,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check and install Kali desktop launcher
+        run: |
+          bash -n scripts/launch_kali.sh scripts/install_kali_launcher.sh
+          test_home=$(mktemp -d)
+          HOME="$test_home" bash scripts/install_kali_launcher.sh
+          test -x "$test_home/.local/bin/unishield-launch"
+          test -x "$test_home/Desktop/UniShield.desktop"
+          grep -q '^Terminal=true$' "$test_home/Desktop/UniShield.desktop"
+          grep -q '^Icon=.*/deploy/unishield-icon.svg$' "$test_home/Desktop/UniShield.desktop"
+
       - name: systemd-analyze verify the unit
         run: |
           # Stand-ins for the installed virtualenv so ExecStart/ExecStartPre resolve.
