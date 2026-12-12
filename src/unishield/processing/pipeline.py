@@ -126,6 +126,8 @@ class PipelineResult:
         self.features_history: deque[dict[str, Any]] = deque(maxlen=_FEATURE_HISTORY)
         # per-window traffic and alert counts of the most recent windows (dashboard analytics)
         self.window_series: deque[dict[str, Any]] = deque(maxlen=_WINDOW_LATENCY_HISTORY)
+        # Only the latest closed window is needed for the dashboard map.
+        self.network_snapshot: dict[str, Any] | None = None
         self.start_time: Optional[float] = None
         self.end_time: Optional[float] = None
         self.latencies_ms: deque[float] = deque(maxlen=_RECORD_LATENCY_HISTORY)
@@ -595,6 +597,23 @@ class Pipeline:
             "alerts": len(alerts),
             "processing_ms": round(result.window_latencies_ms[-1], 3),
         })
+        links: dict[tuple[str, str, str], list[int]] = {}
+        for flow in window.records:
+            key = (flow.source_ip, flow.destination_ip, flow.protocol.value)
+            counts = links.setdefault(key, [0, 0, 0])
+            counts[0] += 1
+            counts[1] += flow.packet_count or 0
+            counts[2] += flow.byte_count or 0
+        largest = sorted(links.items(), key=lambda item: (item[1][2], item[1][0]), reverse=True)[:16]
+        result.network_snapshot = {
+            "window_start": window.start.isoformat(), "window_end": window.end.isoformat(),
+            "input": window.records[-1].source_type.value,
+            "total_links": len(links), "total_records": len(window.records),
+            "total_bytes": sum(flow.byte_count or 0 for flow in window.records),
+            "links": [{"source": key[0], "destination": key[1], "protocol": key[2],
+                       "records": counts[0], "packets": counts[1], "bytes": counts[2]}
+                      for key, counts in largest],
+        }
         self._last_window_end = window.end
         if self._state_store is not None:
             self._state_store.maybe_save(self, window.end)

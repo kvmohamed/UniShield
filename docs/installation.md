@@ -116,6 +116,11 @@ docker compose -f docker-compose.yml -f compose.capture.yml up -d --build --wait
 Sign in and select **Start interface capture**. The ordinary Stop button stops
 it. Addressed interfaces are rejected; locally outgoing frames are ignored.
 Idle ticks release sessions and close windows when input is quiet.
+The **Network map** dashboard tab updates after each closed analysis window.
+It shows the largest observed source-to-destination connections by bytes, with
+protocol colors and a detailed table. This is metadata from the selected input,
+not a full discovery of every device on the network. The same view works for
+PCAP replay, flow exports, Zeek input, and synthetic demonstrations.
 
 The override uses host networking, CAP_NET_RAW and CAP_DAC_OVERRIDE, not
 privileged mode or NET_ADMIN. DAC_OVERRIDE lets the capture process reopen

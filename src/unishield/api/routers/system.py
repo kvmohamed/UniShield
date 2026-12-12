@@ -112,6 +112,14 @@ def traffic(limit: int = Query(default=500, ge=1, le=10_000), ctx: AppContext = 
     }
 
 
+@router.get("/metrics/network-map", summary="Top observed connections in the latest closed analysis window",
+            dependencies=[Depends(require_viewer)])
+def network_map(ctx: AppContext = Depends(get_context)) -> dict[str, Any]:
+    result = ctx.pipeline.result if ctx.pipeline else None
+    return {"run_id": ctx.replay.get("run_id"),
+            "snapshot": result.network_snapshot if result else None}
+
+
 def _state_detail(ctx: AppContext, config) -> str:
     store = ctx.pipeline.state_store if ctx.pipeline else None
     if store is None:

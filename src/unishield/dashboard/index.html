@@ -94,6 +94,10 @@ dl.kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; margin: 
 dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; word-break: break-all; }
 svg text { fill: var(--muted); font: 10px var(--sans); }
 .chart { width: 100%; height: 200px; display: block; }
+.network-map { width: 100%; height: 440px; display: block; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--panel-2); }
+.network-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; color: var(--muted); }
+.network-summary strong { color: var(--text); }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .stage { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
@@ -150,6 +154,7 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
   <button role="tab" data-tab="start" aria-selected="false">Getting started</button>
   <button role="tab" data-tab="alerts" aria-selected="false">Alerts &amp; timeline</button>
   <button role="tab" data-tab="traffic" aria-selected="false">Traffic analytics</button>
+  <button role="tab" data-tab="network" aria-selected="false">Network map</button>
   <button role="tab" data-tab="architecture" aria-selected="false">Operations</button>
   <button role="tab" data-tab="benchmark" aria-selected="false">Evaluation</button>
   <button role="tab" data-tab="admin" aria-selected="false" hidden>Admin</button>
@@ -287,6 +292,21 @@ dialog p { color: var(--muted); margin: 0 0 14px; }
       <th>Max confidence</th></tr></thead><tbody id="top-src"></tbody></table></div></div>
     <div class="card"><h2>Top alert destinations</h2><div class="table-wrap"><table><thead><tr><th>IP</th><th>Alerts</th>
       <th>Max confidence</th></tr></thead><tbody id="top-dst"></tbody></table></div></div>
+  </div>
+</section>
+
+<section id="tab-network" role="tabpanel" hidden>
+  <div class="card">
+    <h2>Observed network connections</h2>
+    <p class="muted">This map shows IP pairs in the latest closed analysis window. Line width represents observed bytes; colors show protocol. It shows only traffic delivered to UniShield's selected input, not every device on the network. No packet contents are shown.</p>
+    <div class="network-summary" id="network-summary" role="status">Waiting for an analysis window.</div>
+    <div class="legend"><span><i style="background:#4ea1ff"></i>TCP</span><span><i style="background:#3fb950"></i>UDP</span><span><i style="background:#e3b341"></i>ICMP</span><span><i style="background:#8b98a9"></i>Other</span></div>
+    <svg class="network-map" id="network-map" role="img" aria-label="Top observed connections from source to destination"></svg>
+    <p class="msg" id="network-note"></p>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Connections shown on the map</h2>
+    <div class="table-wrap"><table><thead><tr><th>Source</th><th>Destination</th><th>Protocol</th><th>Records</th><th>Packets</th><th>Bytes</th></tr></thead><tbody id="network-links"></tbody></table></div>
   </div>
 </section>
 
@@ -969,6 +989,53 @@ async function loadTraffic() {
   }
 }
 
+async function loadNetworkMap() {
+  const { body } = await api("/metrics/network-map");
+  const snapshot = body.snapshot;
+  const svg = clear($("network-map"));
+  const summary = clear($("network-summary"));
+  const rows = clear($("network-links"));
+  const note = $("network-note");
+  svg.setAttribute("viewBox", "0 0 1000 440");
+  if (!snapshot || !snapshot.links.length) {
+    svg.append(svgEl("text", { x: 500, y: 220, "text-anchor": "middle" }, "No observed connections yet"));
+    summary.textContent = "Start a replay or live input to see observed connections.";
+    rows.append(el("tr", {}, el("td", { colspan: 6, class: "empty", text: "No traffic window yet" })));
+    note.textContent = "The map updates when an analysis window closes.";
+    return;
+  }
+  const links = snapshot.links;
+  const sources = [...new Set(links.map((link) => link.source))];
+  const destinations = [...new Set(links.map((link) => link.destination))];
+  const positions = (items) => new Map(items.map((ip, i) => [ip, items.length === 1 ? 220 : 28 + i * 384 / (items.length - 1)]));
+  const sy = positions(sources), dy = positions(destinations);
+  const colors = { TCP: "#4ea1ff", UDP: "#3fb950", ICMP: "#e3b341", OTHER: "#8b98a9" };
+  const maxBytes = Math.max(1, ...links.map((link) => link.bytes));
+  links.slice().reverse().forEach((link) => {
+    const color = colors[link.protocol] || colors.OTHER;
+    const line = svgEl("line", { x1: 225, y1: sy.get(link.source), x2: 775, y2: dy.get(link.destination),
+      stroke: color, "stroke-width": 1.5 + 7 * Math.sqrt(link.bytes / maxBytes), "stroke-opacity": .72 });
+    line.append(svgEl("title", {}, `${link.source} → ${link.destination} · ${link.protocol} · ${fmtBytes(link.bytes)} · ${fmtNum(link.records)} records`));
+    svg.append(line);
+  });
+  for (const [items, ys, x, textX, anchor] of [[sources, sy, 225, 202, "end"], [destinations, dy, 775, 798, "start"]]) {
+    items.forEach((ip) => {
+      const y = ys.get(ip);
+      svg.append(svgEl("circle", { cx: x, cy: y, r: 7, fill: "#4ea1ff", stroke: "#e6edf3", "stroke-width": 1.2 }));
+      const label = svgEl("text", { x: textX, y: y + 4, "text-anchor": anchor,
+        style: "fill:var(--text);font:12px var(--mono)" }, ip);
+      svg.append(label);
+    });
+  }
+  summary.append(el("span", {}, "Input: ", el("strong", { text: snapshot.input.replaceAll("_", " ") })),
+    el("span", {}, "Window ended: ", el("strong", { text: fmtTime(snapshot.window_end) })),
+    el("span", {}, "Observed: ", el("strong", { text: `${fmtNum(snapshot.total_records)} records · ${fmtBytes(snapshot.total_bytes)}` })));
+  note.textContent = `Showing the ${links.length} largest source–destination–protocol connections by bytes, out of ${fmtNum(snapshot.total_links)} observed in this window. A line means traffic was observed, not that the connection was malicious.`;
+  links.forEach((link) => rows.append(el("tr", {},
+    ...[link.source, link.destination, link.protocol, fmtNum(link.records), fmtNum(link.packets), fmtBytes(link.bytes)]
+      .map((value) => el("td", { class: "mono", text: value })))));
+}
+
 function table(headers, rows) {
   return el("div", { class: "table-wrap" }, el("table", {}, el("thead", {}, el("tr", {}, ...headers.map((h) => el("th", { text: h })))),
     el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", { class: typeof c === "number" ? "mono" : null, text: c })))))));
@@ -1181,6 +1248,7 @@ async function refreshTab() {
     if (state.tab === "overview") await loadOverview();
     else if (state.tab === "alerts") await loadFeed();
     else if (state.tab === "traffic") await loadTraffic();
+    else if (state.tab === "network") await loadNetworkMap();
     else if (state.tab === "benchmark") { await loadBenchmark(); await loadReview(); }
     else if (state.tab === "architecture") await loadArchitecture();
     else if (state.tab === "admin") await loadAdmin();

@@ -221,6 +221,12 @@ def test_metrics_include_process_and_traffic(api_client):
     assert t["totals"]["windows"] > 0 and t["series"][0]["flows"] >= 1
     assert sum(w["alerts"] for w in t["series"]) >= 1
     assert t["top_destinations"]
+    network = client.get("/metrics/network-map").json()
+    snapshot = network["snapshot"]
+    assert network["run_id"] and snapshot["input"] == "simulated"
+    assert snapshot["total_links"] >= len(snapshot["links"]) > 0
+    assert all(link["source"] and link["destination"] and link["protocol"] for link in snapshot["links"])
+    assert sum(link["bytes"] for link in snapshot["links"]) <= snapshot["total_bytes"]
 
 
 def test_architecture_lists_stages_and_notice(api_client):
