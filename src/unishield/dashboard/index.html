@@ -8,7 +8,8 @@
 <style>
 :root {
   --bg: #0d1117; --panel: #161b22; --panel-2: #1c2330; --border: #2a3342; --text: #e6edf3;
-  --muted: #8b98a9; --accent: #4ea1ff; --ok: #3fb950; --warn: #d29922;
+  --muted: #8b98a9; --accent: #4ea1ff; --accent-contrast: #0d1117;
+  --ok: #3fb950; --warn: #d29922; --danger-text: #ff4d6d;
   --critical: #ff4d6d; --high: #ff8c42; --medium: #e3b341; --low: #58a6ff; --info: #8b98a9;
   --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -16,7 +17,8 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #f5f7fa; --panel: #ffffff; --panel-2: #f0f3f7; --border: #d5dbe3; --text: #1b2430;
-    --muted: #5b6878; --accent: #0b63ce; --info: #6b7785;
+    --muted: #5b6878; --accent: #0b63ce; --accent-contrast: #fff;
+    --info: #6b7785; --danger-text: #b4233f;
   }
 }
 * { box-sizing: border-box; }
@@ -80,11 +82,11 @@ input, select, button.btn { font: inherit; color: var(--text); background: var(-
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
 input { min-width: 0; }
 button.btn { cursor: pointer; }
-button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-button.btn.danger { border-color: var(--critical); color: var(--critical); }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+button.btn.danger { border-color: var(--critical); color: var(--danger-text); }
 button.btn:disabled { opacity: .5; cursor: default; }
 .msg { font-size: 12.5px; color: var(--muted); min-height: 18px; }
-.msg.err { color: var(--critical); }
+.msg.err { color: var(--danger-text); }
 .empty { color: var(--muted); padding: 16px 4px; text-align: center; }
 pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 10px;
   overflow: auto; font: 12px/1.5 var(--mono); max-height: 360px; margin: 0; white-space: pre-wrap; word-break: break-word; }
@@ -106,7 +108,7 @@ a { color: var(--accent); }
 .stack { display: grid; gap: 10px; max-width: 420px; }
 td .controls { flex-wrap: nowrap; }
 td select, td button.btn { padding: 3px 8px; font-size: 12.5px; }
-.outcome-failure, .outcome-denied { color: var(--critical); }
+.outcome-failure, .outcome-denied { color: var(--danger-text); }
 dialog { color: var(--text); background: var(--panel); border: 1px solid var(--border);
   border-radius: 8px; width: min(420px, calc(100vw - 32px)); padding: 18px; }
 dialog::backdrop { background: rgba(0, 0, 0, .7); }
@@ -961,7 +963,7 @@ async function loadArchitecture() {
   const st = clear($("stages"));
   body.stages.forEach((s) => st.append(el("div", { class: "stage" },
     el("div", {}, el("strong", { text: s.name }), el("div", { class: "d", text: s.detail })),
-    el("span", { class: "pill" }, el("span", { class: "dot " + (["running"].includes(s.status) ? "run" : ["ready", "connected"].includes(s.status) ? "ok" : "bad") }), s.status))));
+    el("span", { class: "pill" }, el("span", { class: "dot " + (["running"].includes(s.status) ? "run" : ["ready", "connected"].includes(s.status) ? "ok" : ["failed", "error", "degraded"].includes(s.status) ? "bad" : "") }), s.status))));
   const sec = clear($("security"));
   Object.entries(body.security).forEach(([k, v]) => sec.append(el("dt", { text: k }), el("dd", { class: "mono", text: String(v) })));
   const md = clear($("models"));
